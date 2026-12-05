@@ -29,7 +29,8 @@ namespace Slingshot.Backend {
             typeof (Synapse.SystemManagementPlugin),
             typeof (Synapse.LinkPlugin),
             typeof (Synapse.AppcenterPlugin),
-            typeof (Synapse.FileBookmarkPlugin)
+            typeof (Synapse.FileBookmarkPlugin),
+            typeof (Synapse.LocalSearchPlugin)
         };
 
         private static Synapse.DataSink? sink = null;

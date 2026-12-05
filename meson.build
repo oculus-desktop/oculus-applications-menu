@@ -47,6 +47,7 @@ adwaita_dep = dependency('libadwaita-1', version: '>= 0.83.0')
 math_dep = meson.get_compiler('c').find_library('m')
 wingpanel_dep = dependency('wingpanel-9', version: '>=2.1.0')
 posix_dep = meson.get_compiler('vala').find_library('posix')
+tinysparql_dep = dependency('tinysparql-3.0') # Oculus: indexed file search via localsearch
 
 zeitgeist_dep = []
 

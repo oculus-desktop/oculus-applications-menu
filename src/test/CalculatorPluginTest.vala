@@ -95,9 +95,11 @@ class Synapse.CalculatorPluginTest : Object {
         assert_throw ("cosh(2)", "3.762195691");
         assert_equal ("s(0.123)^2 + c(0.123)^2", "1"); //Equiv "sin^2(x) + cos^2(x) = 1"
         assert_equal ("sin(0.123)^2 + cos(0.123)^2", "1"); //function names converted
-        assert_throw ("tan(0.245) - sin(0.245) / cos(0.245)", "0");// tan not recognised by `bc`
+        assert_equal ("tan(0.245) - sin(0.245) / cos(0.245)", "0"); // Oculus: tan is defined on top of bc
         assert_throw ("asin(0.532) + acos(0.532)", "1.570796327");//function names not recognised by `bc`
-        assert_throw ("atan(1)", "0.785398163");
+        assert_equal ("atan(1)", "0.785398163");
+        assert_equal ("tan(0)", "0");
+        assert_equal ("tan(pi/4)", "1");
 
         //Exponents and logarithms
         assert_equal ("2^5", "32");
@@ -105,7 +107,8 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("e(l(2.2))", "2.2"); //function names recognised by `bc`
         assert_throw ("e^5.25 / exp(5.25)", "1");
         assert_equal ("e(1)^5 / e(5)", "1"); // integer exponent only
-        assert_throw ("10^(log(2.2))", "2.2");
+        assert_equal ("log(100)", "2");
+        assert_equal ("log(1000)", "3");
 
         //ibase
         assert_equal ("ibase=2;11111111", "255");

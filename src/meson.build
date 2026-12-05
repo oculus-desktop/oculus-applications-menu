@@ -68,6 +68,7 @@ sources = [
     'synapse-plugins/system-managment.vala',
     'synapse-plugins/link-plugin.vala',
     'synapse-plugins/appcenter-plugin.vala',
+    'synapse-plugins/localsearch-plugin.vala',
     asresources
 ]
 
@@ -85,6 +86,7 @@ dependencies = [
     adwaita_dep,
     math_dep,
     posix_dep,
+    tinysparql_dep,
 ]
 
 wingpanel_indicatorsdir = wingpanel_dep.get_variable('indicatorsdir', pkgconfig_define: ['libdir', libdir])

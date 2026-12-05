@@ -45,6 +45,9 @@ namespace Synapse {
                         .replace ("exp(", "e(") // Must do before replacing "x"
                         .replace ("x", "*")
                         .replace ("ln(", "l(")
+                        .replace ("atan(", "a(") // Oculus: arctangent, tangent and base-10 log (oculus/launcher-extras)
+                        .replace ("tan(", "t(")
+                        .replace ("log(", "g(")
                         .replace ("sin(", "s(")
                         .replace ("cos(", "c(")
                         .replace ("pi", "(a(1)*4)")
@@ -64,6 +67,9 @@ namespace Synapse {
                     final_input = string.join (";", final_input, expr);
                 }
             }
+
+            // t() and g() are not part of bc's math library. Define them first, while ibase is still 10.
+            final_input = "define t(x) {\nreturn (s(x)/c(x))\n}\ndefine g(x) {\nreturn (l(x)/l(10))\n}\n" + final_input;
 
             // 'bc' does not like expressions like -5--5
             final_input = final_input.replace ("--", "- -").replace ("+-", "+ -");
@@ -131,6 +137,8 @@ namespace Synapse {
                             .replace ("s(", "(") // Sine
                             .replace ("c(", "(") // Cosine
                             .replace ("a(", "(") // Arctangent
+                            .replace ("t(", "(") // Tangent
+                            .replace ("g(", "(") // Base-10 logarithm
                             .replace ("l(", "(") // Natural log
                             .replace ("e(", "(") // Natural exponential
                             .replace ("j(", "("); // Bessel function
