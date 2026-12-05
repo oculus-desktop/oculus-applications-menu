@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: slingshot\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-24 20:52+0000\n"
+"POT-Creation-Date: 2026-12-05 21:02+0000\n"
 "PO-Revision-Date: 2025-08-03 12:55+0000\n"
 "Last-Translator: JieXu <xujie0739@qq.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://"
@@ -20,23 +20,23 @@ msgstr ""
 "X-Generator: Weblate 5.11.4\n"
 "X-Launchpad-Export-Date: 2017-04-05 05:24+0000\n"
 
-#: src/Indicator.vala:75 src/Views/SearchView.vala:47
+#: src/Indicator.vala:69 src/Views/SearchView.vala:47
 msgid "Applications"
 msgstr "应用程序"
 
-#: src/Indicator.vala:132
+#: src/Indicator.vala:128
 msgid "Open and search apps"
 msgstr "打开并搜索应用"
 
-#: src/SlingshotView.vala:45
+#: src/SlingshotView.vala:39
 msgid "View as Grid"
 msgstr "网格视图"
 
-#: src/SlingshotView.vala:52
+#: src/SlingshotView.vala:46
 msgid "View by Category"
 msgstr "分类视图"
 
-#: src/SlingshotView.vala:69
+#: src/SlingshotView.vala:63
 msgid "Search Apps"
 msgstr "搜索应用"
 
@@ -88,25 +88,26 @@ msgstr "系统工具"
 msgid "Other"
 msgstr "其它"
 
-#: src/Backend/App.vala:96
+#: src/Backend/App.vala:95
 msgid "Run this command…"
 msgstr "运行命令…"
 
-#: src/Backend/App.vala:237
+#: src/Backend/App.vala:256
 #, c-format
 msgid "Open with %s Graphics"
 msgstr "用 %s 图形打开"
 
-#: src/Backend/App.vala:259
+#: src/Backend/App.vala:278
 msgid "Keep in _Dock"
 msgstr "保留在 _Dock 栏里"
 
-#: src/Backend/App.vala:278
+#: src/Backend/App.vala:297
 msgid "Uninstall"
 msgstr "卸载"
 
-#: src/Backend/App.vala:283
-msgid "View in AppCenter"
+#: src/Backend/App.vala:302
+#, fuzzy
+msgid "View in Software"
 msgstr "在应用中心内查看"
 
 #: src/Backend/SwitcherooControl.vala:81 src/Backend/SwitcherooControl.vala:109
@@ -149,11 +150,11 @@ msgstr "应用操作"
 msgid "Bookmarks"
 msgstr "书签"
 
-#: src/Views/SearchView.vala:87
+#: src/Views/SearchView.vala:84
 msgid "Try changing search terms."
 msgstr "尝试更改搜索内容。"
 
-#: src/Views/SearchView.vala:249
+#: src/Views/SearchView.vala:260
 #, c-format
 msgid "No Results for “%s”"
 msgstr "未找到与 “%s” 相关的结果"
@@ -185,7 +186,7 @@ msgstr "关键词 %s 搜索位置 %s"
 msgid "Search the app store"
 msgstr "搜索应用中心"
 
-#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:74
+#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:79
 msgid "Click to copy result to clipboard"
 msgstr "点击复制结果至剪贴板"
 
@@ -213,12 +214,12 @@ msgid "%s%s %s"
 msgstr "%s%s %s"
 
 #. /TRANSLATORS first %s represents unit converted from, second %s represents unit converted to
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:70
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:75
 #, c-format
 msgid "%g (%s to %s)"
 msgstr "%g (从%s 到 %s)"
 
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:73
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:78
 #, c-format
 msgid "Click to copy %g to clipboard"
 msgstr "点击复制 %g 至剪贴板"
@@ -353,6 +354,49 @@ msgstr "重新启动计算机"
 msgctxt "system_management_action_keyword"
 msgid "restart;reboot"
 msgstr "重启"
+
+#: src/synapse-plugins/system-managment.vala:514
+msgid "Bootc Upgrade"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:515
+msgid "Download and stage the latest system image"
+msgstr ""
+
+#. ; seperated list of keywords
+#: src/synapse-plugins/system-managment.vala:518
+msgctxt "system_management_action_keyword"
+msgid "bootc;upgrade;update;system update"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Updating the system"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Downloading the latest system image…"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:544
+msgid "System update finished"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:545
+msgid "The new image is staged and will be used after you restart."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:546
+msgid "The system is already up to date."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+#: src/synapse-plugins/system-managment.vala:556
+msgid "System update failed"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+msgid "Run “bootc upgrade” in a terminal for details."
+msgstr ""
 
 #~ msgid "Copy to Clipboard"
 #~ msgstr "复制到剪贴板"

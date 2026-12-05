@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: extra\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-24 20:52+0000\n"
+"POT-Creation-Date: 2026-12-05 21:02+0000\n"
 "PO-Revision-Date: 2024-08-07 00:16+0000\n"
 "Last-Translator: TomiOhl <ohlslager.tom@gmail.com>\n"
 "Language-Team: Hungarian <https://l10n.elementary.io/projects/wingpanel/"
@@ -27,46 +27,33 @@ msgstr "Alkalmazásmenü"
 msgid "Open and search for apps"
 msgstr "Alkalmazások megnyitása és keresése"
 
-#: data/applications-menu.metainfo.xml.in:31
-msgid "elementary, Inc."
-msgstr "elementary, Inc."
+#: data/applications-menu.metainfo.xml.in:15
+msgid "Based on upstream work by elementary, Inc."
+msgstr ""
 
-#: data/applications-menu.metainfo.xml.in:39
-#: data/applications-menu.metainfo.xml.in:52
-#: data/applications-menu.metainfo.xml.in:67
-#: data/applications-menu.metainfo.xml.in:83
-#: data/applications-menu.metainfo.xml.in:97
-#: data/applications-menu.metainfo.xml.in:110
-msgid "Improvements:"
-msgstr "Javítások:"
+#~ msgid "elementary, Inc."
+#~ msgstr "elementary, Inc."
 
-#: data/applications-menu.metainfo.xml.in:41
-#: data/applications-menu.metainfo.xml.in:54
-#: data/applications-menu.metainfo.xml.in:69
-#: data/applications-menu.metainfo.xml.in:85
-#: data/applications-menu.metainfo.xml.in:112
-msgid "Updated translations"
-msgstr "Frissített fordítások"
+#~ msgid "Improvements:"
+#~ msgstr "Javítások:"
 
-#: data/applications-menu.metainfo.xml.in:79
-msgid "New Features:"
-msgstr "Új funkciók:"
+#~ msgid "Updated translations"
+#~ msgstr "Frissített fordítások"
 
-#: data/applications-menu.metainfo.xml.in:81
-msgid "Convert between units of measurement"
-msgstr "Mértékegységek átváltása"
+#~ msgid "New Features:"
+#~ msgstr "Új funkciók:"
 
-#: data/applications-menu.metainfo.xml.in:99
-msgid "Searching settings always searches the full title"
-msgstr "A beállítások keresése mindig a teljes címet keresi"
+#~ msgid "Convert between units of measurement"
+#~ msgstr "Mértékegységek átváltása"
 
-#: data/applications-menu.metainfo.xml.in:106
-msgid "Fixes:"
-msgstr "Javítások:"
+#~ msgid "Searching settings always searches the full title"
+#~ msgstr "A beállítások keresése mindig a teljes címet keresi"
 
-#: data/applications-menu.metainfo.xml.in:108
-msgid "Fix a regression with settings search"
-msgstr "A beállítások keresése javítva"
+#~ msgid "Fixes:"
+#~ msgstr "Javítások:"
+
+#~ msgid "Fix a regression with settings search"
+#~ msgstr "A beállítások keresése javítva"
 
 #~ msgid "New features:"
 #~ msgstr "Új funkciók:"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: extra\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-24 20:52+0000\n"
+"POT-Creation-Date: 2026-12-05 21:02+0000\n"
 "PO-Revision-Date: 2026-11-28 21:05+0000\n"
 "Last-Translator: Davit Yedigaryan <davit.yedigaryan.1993@gmail.com>\n"
 "Language-Team: Armenian <https://l10n.elementaryos.org/projects/wingpanel/"
@@ -27,43 +27,30 @@ msgstr "Հավելվածների ցանկ"
 msgid "Open and search for apps"
 msgstr "Բացեք և որոնեք հավելվածներ"
 
-#: data/applications-menu.metainfo.xml.in:31
-msgid "elementary, Inc."
-msgstr "elementary, Inc."
+#: data/applications-menu.metainfo.xml.in:15
+msgid "Based on upstream work by elementary, Inc."
+msgstr ""
 
-#: data/applications-menu.metainfo.xml.in:39
-#: data/applications-menu.metainfo.xml.in:52
-#: data/applications-menu.metainfo.xml.in:67
-#: data/applications-menu.metainfo.xml.in:83
-#: data/applications-menu.metainfo.xml.in:97
-#: data/applications-menu.metainfo.xml.in:110
-msgid "Improvements:"
-msgstr "Բարելավումներ՝"
+#~ msgid "elementary, Inc."
+#~ msgstr "elementary, Inc."
 
-#: data/applications-menu.metainfo.xml.in:41
-#: data/applications-menu.metainfo.xml.in:54
-#: data/applications-menu.metainfo.xml.in:69
-#: data/applications-menu.metainfo.xml.in:85
-#: data/applications-menu.metainfo.xml.in:112
-msgid "Updated translations"
-msgstr "Թարմացված թարգմանություններ"
+#~ msgid "Improvements:"
+#~ msgstr "Բարելավումներ՝"
 
-#: data/applications-menu.metainfo.xml.in:79
-msgid "New Features:"
-msgstr "Նոր հնարավորություններ՝"
+#~ msgid "Updated translations"
+#~ msgstr "Թարմացված թարգմանություններ"
 
-#: data/applications-menu.metainfo.xml.in:81
-msgid "Convert between units of measurement"
-msgstr "Ավելացվել է չափման միավորների փոխակերպման հնարավորություն"
+#~ msgid "New Features:"
+#~ msgstr "Նոր հնարավորություններ՝"
 
-#: data/applications-menu.metainfo.xml.in:99
-msgid "Searching settings always searches the full title"
-msgstr "Ապահովվել է, որ կարգավորումները միշտ որոնվեն ամբողջական վերնագրով"
+#~ msgid "Convert between units of measurement"
+#~ msgstr "Ավելացվել է չափման միավորների փոխակերպման հնարավորություն"
 
-#: data/applications-menu.metainfo.xml.in:106
-msgid "Fixes:"
-msgstr "Շտկումներ՝"
+#~ msgid "Searching settings always searches the full title"
+#~ msgstr "Ապահովվել է, որ կարգավորումները միշտ որոնվեն ամբողջական վերնագրով"
 
-#: data/applications-menu.metainfo.xml.in:108
-msgid "Fix a regression with settings search"
-msgstr "Շտկվել է կարգավորումների որոնման մեջ վերստին առաջացած սխալը"
+#~ msgid "Fixes:"
+#~ msgstr "Շտկումներ՝"
+
+#~ msgid "Fix a regression with settings search"
+#~ msgstr "Շտկվել է կարգավորումների որոնման մեջ վերստին առաջացած սխալը"

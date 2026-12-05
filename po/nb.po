@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: slingshot\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-24 20:52+0000\n"
+"POT-Creation-Date: 2026-12-05 21:02+0000\n"
 "PO-Revision-Date: 2024-06-16 15:16+0000\n"
 "Last-Translator: Allan Nordhøy <epost@anotheragency.no>\n"
 "Language-Team: Norwegian Bokmål <https://l10n.elementary.io/projects/"
@@ -20,23 +20,23 @@ msgstr ""
 "X-Generator: Weblate 5.5.5\n"
 "X-Launchpad-Export-Date: 2017-04-05 05:23+0000\n"
 
-#: src/Indicator.vala:75 src/Views/SearchView.vala:47
+#: src/Indicator.vala:69 src/Views/SearchView.vala:47
 msgid "Applications"
 msgstr "Programmer"
 
-#: src/Indicator.vala:132
+#: src/Indicator.vala:128
 msgid "Open and search apps"
 msgstr "Åpne og søk i programmer"
 
-#: src/SlingshotView.vala:45
+#: src/SlingshotView.vala:39
 msgid "View as Grid"
 msgstr "Vis som rutenett"
 
-#: src/SlingshotView.vala:52
+#: src/SlingshotView.vala:46
 msgid "View by Category"
 msgstr "Sorter etter kategori"
 
-#: src/SlingshotView.vala:69
+#: src/SlingshotView.vala:63
 msgid "Search Apps"
 msgstr "Programsøk"
 
@@ -89,28 +89,27 @@ msgstr "Systemverktøy"
 msgid "Other"
 msgstr "Annet"
 
-#: src/Backend/App.vala:96
+#: src/Backend/App.vala:95
 msgid "Run this command…"
 msgstr "Kjør denne kommando…"
 
-#: src/Backend/App.vala:237
+#: src/Backend/App.vala:256
 #, fuzzy, c-format
-#| msgid "Open with %s"
 msgid "Open with %s Graphics"
 msgstr "Åpne med %s-grafikk"
 
-#: src/Backend/App.vala:259
+#: src/Backend/App.vala:278
 #, fuzzy
-#| msgid "Remove from _Dock"
 msgid "Keep in _Dock"
 msgstr "Fjern fra _dokken"
 
-#: src/Backend/App.vala:278
+#: src/Backend/App.vala:297
 msgid "Uninstall"
 msgstr "Avinstaller"
 
-#: src/Backend/App.vala:283
-msgid "View in AppCenter"
+#: src/Backend/App.vala:302
+#, fuzzy
+msgid "View in Software"
 msgstr "Vis i AppSenter"
 
 #: src/Backend/SwitcherooControl.vala:81 src/Backend/SwitcherooControl.vala:109
@@ -123,7 +122,6 @@ msgstr "Tekst"
 
 #: src/Views/SearchView.vala:45
 #, fuzzy
-#| msgid "Calculator"
 msgid "Calculation"
 msgstr "Kalkulator"
 
@@ -155,11 +153,11 @@ msgstr "Applikasjonshandlinger"
 msgid "Bookmarks"
 msgstr "Bokmerker"
 
-#: src/Views/SearchView.vala:87
+#: src/Views/SearchView.vala:84
 msgid "Try changing search terms."
 msgstr "Prøv å endre søkeord."
 
-#: src/Views/SearchView.vala:249
+#: src/Views/SearchView.vala:260
 #, c-format
 msgid "No Results for “%s”"
 msgstr "Ingen resultater for \"%s\""
@@ -191,7 +189,7 @@ msgstr "Søk etter %s i %s"
 msgid "Search the app store"
 msgstr "Søk i programbutikken"
 
-#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:74
+#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:79
 msgid "Click to copy result to clipboard"
 msgstr "Klikk for å kopiere resultatet til utklippstavlen"
 
@@ -221,12 +219,12 @@ msgid "%s%s %s"
 msgstr "%s%s %s"
 
 #. /TRANSLATORS first %s represents unit converted from, second %s represents unit converted to
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:70
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:75
 #, c-format
 msgid "%g (%s to %s)"
 msgstr "%g (%s til %s)"
 
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:73
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:78
 #, c-format
 msgid "Click to copy %g to clipboard"
 msgstr "Klikk for å kopiere %g til utklippstavlen"
@@ -363,6 +361,49 @@ msgstr "Start datamaskinen på nytt"
 msgctxt "system_management_action_keyword"
 msgid "restart;reboot"
 msgstr "omstart;start på ny"
+
+#: src/synapse-plugins/system-managment.vala:514
+msgid "Bootc Upgrade"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:515
+msgid "Download and stage the latest system image"
+msgstr ""
+
+#. ; seperated list of keywords
+#: src/synapse-plugins/system-managment.vala:518
+msgctxt "system_management_action_keyword"
+msgid "bootc;upgrade;update;system update"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Updating the system"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Downloading the latest system image…"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:544
+msgid "System update finished"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:545
+msgid "The new image is staged and will be used after you restart."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:546
+msgid "The system is already up to date."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+#: src/synapse-plugins/system-managment.vala:556
+msgid "System update failed"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+msgid "Run “bootc upgrade” in a terminal for details."
+msgstr ""
 
 #~ msgid "Copy to Clipboard"
 #~ msgstr "Kopier til utklippstavle"

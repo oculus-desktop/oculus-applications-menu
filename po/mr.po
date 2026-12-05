@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-24 20:52+0000\n"
+"POT-Creation-Date: 2026-12-05 21:02+0000\n"
 "PO-Revision-Date: 2019-09-29 04:23+0000\n"
 "Last-Translator: Prachi Joshi <josprachi@yahoo.com>\n"
 "Language-Team: Marathi <https://l10n.elementary.io/projects/wingpanel/"
@@ -15,23 +15,23 @@ msgstr ""
 "X-Generator: Weblate 3.7.1\n"
 "X-Launchpad-Export-Date: 2017-04-05 05:23+0000\n"
 
-#: src/Indicator.vala:75 src/Views/SearchView.vala:47
+#: src/Indicator.vala:69 src/Views/SearchView.vala:47
 msgid "Applications"
 msgstr "अनुप्रयोग"
 
-#: src/Indicator.vala:132
+#: src/Indicator.vala:128
 msgid "Open and search apps"
 msgstr "उघडा आणि अॅप्स शोधा"
 
-#: src/SlingshotView.vala:45
+#: src/SlingshotView.vala:39
 msgid "View as Grid"
 msgstr "ग्रिड म्हणून पहा"
 
-#: src/SlingshotView.vala:52
+#: src/SlingshotView.vala:46
 msgid "View by Category"
 msgstr "श्रेणीनुसार पहा"
 
-#: src/SlingshotView.vala:69
+#: src/SlingshotView.vala:63
 msgid "Search Apps"
 msgstr "अनुप्रयोग शोधा"
 
@@ -49,7 +49,6 @@ msgstr ""
 
 #: src/Backend/AppSystem.vala:102
 #, fuzzy
-#| msgid "Actions"
 msgid "Education"
 msgstr "क्रिया"
 
@@ -85,28 +84,27 @@ msgstr ""
 msgid "Other"
 msgstr "इतर"
 
-#: src/Backend/App.vala:96
+#: src/Backend/App.vala:95
 msgid "Run this command…"
 msgstr "हा आदेश चालवा …"
 
-#: src/Backend/App.vala:237
+#: src/Backend/App.vala:256
 #, fuzzy, c-format
-#| msgid "Open with %s"
 msgid "Open with %s Graphics"
 msgstr "%s वापरून उघडा"
 
-#: src/Backend/App.vala:259
+#: src/Backend/App.vala:278
 #, fuzzy
-#| msgid "Remove from _Dock"
 msgid "Keep in _Dock"
 msgstr "(_D)डॉकमधून काढा"
 
-#: src/Backend/App.vala:278
+#: src/Backend/App.vala:297
 msgid "Uninstall"
 msgstr "विस्थापित (अनइंस्टॉल) करा"
 
-#: src/Backend/App.vala:283
-msgid "View in AppCenter"
+#: src/Backend/App.vala:302
+#, fuzzy
+msgid "View in Software"
 msgstr "अ‍ॅप सेंटरमध्ये पहा"
 
 #: src/Backend/SwitcherooControl.vala:81 src/Backend/SwitcherooControl.vala:109
@@ -119,7 +117,6 @@ msgstr "टेक्स्ट"
 
 #: src/Views/SearchView.vala:45
 #, fuzzy
-#| msgid "Calculator"
 msgid "Calculation"
 msgstr "कॅल्क्युलेटर"
 
@@ -151,11 +148,11 @@ msgstr "अप्लिकेशन क्रिया"
 msgid "Bookmarks"
 msgstr ""
 
-#: src/Views/SearchView.vala:87
+#: src/Views/SearchView.vala:84
 msgid "Try changing search terms."
 msgstr "शोध संज्ञा बदलण्याचा प्रयत्न करा."
 
-#: src/Views/SearchView.vala:249
+#: src/Views/SearchView.vala:260
 #, c-format
 msgid "No Results for “%s”"
 msgstr "\"%s\" साठी कोणतेही परिणाम नाहीत"
@@ -187,9 +184,8 @@ msgstr "%s मध्ये % s शोधा"
 msgid "Search the app store"
 msgstr "अॅप स्टोअरवर शोधा"
 
-#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:74
+#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:79
 #, fuzzy
-#| msgid "Copy selection to clipboard"
 msgid "Click to copy result to clipboard"
 msgstr "निवडलेले क्लिपबोर्डवर कॉपी करा"
 
@@ -217,14 +213,13 @@ msgid "%s%s %s"
 msgstr ""
 
 #. /TRANSLATORS first %s represents unit converted from, second %s represents unit converted to
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:70
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:75
 #, c-format
 msgid "%g (%s to %s)"
 msgstr ""
 
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:73
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:78
 #, fuzzy, c-format
-#| msgid "Copy selection to clipboard"
 msgid "Click to copy %g to clipboard"
 msgstr "निवडलेले क्लिपबोर्डवर कॉपी करा"
 
@@ -358,6 +353,49 @@ msgstr "आपला संगणक पुन्हा सुरू करा"
 msgctxt "system_management_action_keyword"
 msgid "restart;reboot"
 msgstr "पुन्हा सुरु करा"
+
+#: src/synapse-plugins/system-managment.vala:514
+msgid "Bootc Upgrade"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:515
+msgid "Download and stage the latest system image"
+msgstr ""
+
+#. ; seperated list of keywords
+#: src/synapse-plugins/system-managment.vala:518
+msgctxt "system_management_action_keyword"
+msgid "bootc;upgrade;update;system update"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Updating the system"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Downloading the latest system image…"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:544
+msgid "System update finished"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:545
+msgid "The new image is staged and will be used after you restart."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:546
+msgid "The system is already up to date."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+#: src/synapse-plugins/system-managment.vala:556
+msgid "System update failed"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+msgid "Run “bootc upgrade” in a terminal for details."
+msgstr ""
 
 #~ msgid "Copy to Clipboard"
 #~ msgstr "क्लिपबोर्डवर कॉपी करा"

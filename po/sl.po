@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: slingshot\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-24 20:52+0000\n"
+"POT-Creation-Date: 2026-12-05 21:02+0000\n"
 "PO-Revision-Date: 2026-01-19 15:55+0000\n"
 "Last-Translator: Jernej Virag <jernej@virag.si>\n"
 "Language-Team: Slovenian <https://l10n.elementaryos.org/projects/wingpanel/"
@@ -21,23 +21,23 @@ msgstr ""
 "X-Generator: Weblate 5.11.4\n"
 "X-Launchpad-Export-Date: 2017-04-05 05:23+0000\n"
 
-#: src/Indicator.vala:75 src/Views/SearchView.vala:47
+#: src/Indicator.vala:69 src/Views/SearchView.vala:47
 msgid "Applications"
 msgstr "Aplikacije"
 
-#: src/Indicator.vala:132
+#: src/Indicator.vala:128
 msgid "Open and search apps"
 msgstr "Zaženi in išči aplikacije"
 
-#: src/SlingshotView.vala:45
+#: src/SlingshotView.vala:39
 msgid "View as Grid"
 msgstr "Ikone v mreži"
 
-#: src/SlingshotView.vala:52
+#: src/SlingshotView.vala:46
 msgid "View by Category"
 msgstr "Ikone po kategorijah"
 
-#: src/SlingshotView.vala:69
+#: src/SlingshotView.vala:63
 msgid "Search Apps"
 msgstr "Iskanje aplikacij"
 
@@ -89,25 +89,26 @@ msgstr "Sistemska orodja"
 msgid "Other"
 msgstr "Drugo"
 
-#: src/Backend/App.vala:96
+#: src/Backend/App.vala:95
 msgid "Run this command…"
 msgstr "Zaženi…"
 
-#: src/Backend/App.vala:237
+#: src/Backend/App.vala:256
 #, c-format
 msgid "Open with %s Graphics"
 msgstr "Odpri z %s grafično"
 
-#: src/Backend/App.vala:259
+#: src/Backend/App.vala:278
 msgid "Keep in _Dock"
 msgstr "Ob_drži v sidrišču"
 
-#: src/Backend/App.vala:278
+#: src/Backend/App.vala:297
 msgid "Uninstall"
 msgstr "Odstrani"
 
-#: src/Backend/App.vala:283
-msgid "View in AppCenter"
+#: src/Backend/App.vala:302
+#, fuzzy
+msgid "View in Software"
 msgstr "Odpri v centru za aplikacije"
 
 #: src/Backend/SwitcherooControl.vala:81 src/Backend/SwitcherooControl.vala:109
@@ -150,11 +151,11 @@ msgstr "Akcije v aplikacijah"
 msgid "Bookmarks"
 msgstr "Zaznamki"
 
-#: src/Views/SearchView.vala:87
+#: src/Views/SearchView.vala:84
 msgid "Try changing search terms."
 msgstr "Poskusite spremeniti iskalni niz."
 
-#: src/Views/SearchView.vala:249
+#: src/Views/SearchView.vala:260
 #, c-format
 msgid "No Results for “%s”"
 msgstr "Ni rezultatov za “%s”"
@@ -186,7 +187,7 @@ msgstr "Išči %s v %s"
 msgid "Search the app store"
 msgstr "Išči po trgovini"
 
-#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:74
+#: src/synapse-plugins/calculator-plugin/calculator-plugin.vala:79
 msgid "Click to copy result to clipboard"
 msgstr "Kliknite za kopiranje rezultata na odložišče"
 
@@ -214,12 +215,12 @@ msgid "%s%s %s"
 msgstr "%s%s %s"
 
 #. /TRANSLATORS first %s represents unit converted from, second %s represents unit converted to
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:70
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:75
 #, c-format
 msgid "%g (%s to %s)"
 msgstr "%g (%s v %s)"
 
-#: src/synapse-plugins/converter-plugin/converter-plugin.vala:73
+#: src/synapse-plugins/converter-plugin/converter-plugin.vala:78
 #, c-format
 msgid "Click to copy %g to clipboard"
 msgstr "Kliknite za kopiranje %g na odložišče"
@@ -354,6 +355,49 @@ msgstr "Ponovno zaženi računalnik"
 msgctxt "system_management_action_keyword"
 msgid "restart;reboot"
 msgstr "reset;zagon;ponovni zagon"
+
+#: src/synapse-plugins/system-managment.vala:514
+msgid "Bootc Upgrade"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:515
+msgid "Download and stage the latest system image"
+msgstr ""
+
+#. ; seperated list of keywords
+#: src/synapse-plugins/system-managment.vala:518
+msgctxt "system_management_action_keyword"
+msgid "bootc;upgrade;update;system update"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Updating the system"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:531
+msgid "Downloading the latest system image…"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:544
+msgid "System update finished"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:545
+msgid "The new image is staged and will be used after you restart."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:546
+msgid "The system is already up to date."
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+#: src/synapse-plugins/system-managment.vala:556
+msgid "System update failed"
+msgstr ""
+
+#: src/synapse-plugins/system-managment.vala:552
+msgid "Run “bootc upgrade” in a terminal for details."
+msgstr ""
 
 #~ msgid "Copy to Clipboard"
 #~ msgstr "Kopiraj v odložišče"
