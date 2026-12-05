@@ -57,7 +57,14 @@ private class Synapse.RunnerAction: Synapse.BaseAction {
                 var context = display.get_app_launch_context ();
 
                 if (app_info != null) {
-                    bool use_default_gpu = !app_info.get_boolean ("PrefersNonDefaultGPU");
+                    var app_id = app_info.get_id () ?? "";
+                    if (app_id.has_suffix (".desktop")) {
+                        app_id = app_id.substring (0, app_id.length - ".desktop".length);
+                    }
+
+                    bool use_default_gpu = Slingshot.Backend.GpuPreference.get_default ().use_default_gpu (
+                        app_id, app_info.get_boolean ("PrefersNonDefaultGPU")
+                    );
                     switcheroo_control.apply_gpu_environment (context, use_default_gpu);
                 }
 

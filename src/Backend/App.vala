@@ -142,7 +142,7 @@ public class Slingshot.Backend.App : Object {
 
                     var context = Gdk.Display.get_default ().get_app_launch_context ();
                     context.set_timestamp (Gdk.CURRENT_TIME);
-                    switcheroo_control.apply_gpu_environment (context, prefers_default_gpu);
+                    switcheroo_control.apply_gpu_environment (context, uses_default_gpu ());
 
                     new DesktopAppInfo (desktop_id).launch (null, context);
 
@@ -196,6 +196,17 @@ public class Slingshot.Backend.App : Object {
         }
     }
 
+    // Whether this app runs on the default (integrated) GPU right now: the user's choice for the current power
+    // state, else the app's own PrefersNonDefaultGPU.
+    private bool uses_default_gpu () {
+        var app_id = desktop_id ?? "";
+        if (app_id.has_suffix (".desktop")) {
+            app_id = app_id.substring (0, app_id.length - ".desktop".length);
+        }
+
+        return GpuPreference.get_default ().use_default_gpu (app_id, !prefers_default_gpu);
+    }
+
     public Gtk.PopoverMenu get_context_menu (Gtk.Widget parent) {
         var actions_section = new GLib.Menu ();
         var shell_section = new GLib.Menu ();
@@ -221,7 +232,9 @@ public class Slingshot.Backend.App : Object {
         }
 
         if (switcheroo_control != null && switcheroo_control.has_dual_gpu) {
-            bool prefers_non_default_gpu = app_info.get_boolean ("PrefersNonDefaultGPU");
+            // Offer the *other* graphics card than the one this app normally uses right now (power state and the
+            // user's choice in System Settings → Applications), as a one-off.
+            bool other_gpu_is_default = !uses_default_gpu ();
 
             var switcheroo_action = new SimpleAction (SWITCHEROO_ACTION, null);
             switcheroo_action.activate.connect (() => {
@@ -229,7 +242,7 @@ public class Slingshot.Backend.App : Object {
                     var context = Gdk.Display.get_default ().get_app_launch_context ();
                     context.set_timestamp (Gdk.CURRENT_TIME);
 
-                    switcheroo_control.apply_gpu_environment (context, prefers_non_default_gpu);
+                    switcheroo_control.apply_gpu_environment (context, other_gpu_is_default);
 
                     app_info.launch (null, context);
                     launched (this);
@@ -240,7 +253,7 @@ public class Slingshot.Backend.App : Object {
             action_group.add_action (switcheroo_action);
 
             actions_section.append (
-                _("Open with %s Graphics").printf (switcheroo_control.get_gpu_name (prefers_non_default_gpu)),
+                _("Open with %s Graphics").printf (switcheroo_control.get_gpu_name (other_gpu_is_default)),
                 ACTION_PREFIX + SWITCHEROO_ACTION
             );
         }

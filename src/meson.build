@@ -18,6 +18,7 @@ sources = [
     'Backend/Dock.vala',
     'Backend/RelevancyService.vala',
     'Backend/SynapseSearch.vala',
+    'Backend/GpuPreference.vala',
     'Backend/SwitcherooControl.vala',
     'Backend/Unity.vala',
 
