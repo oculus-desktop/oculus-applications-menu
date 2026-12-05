@@ -13,6 +13,7 @@ namespace Synapse {
     public class LocalSearchPlugin : Object, Activatable, ItemProvider {
         private const string MINER_NAME = "org.freedesktop.Tracker3.Miner.Files";
         private const int MAX_HITS = 6;
+        private const int FETCH_LIMIT = 16; // the index can list one file more than once
         private const int MIN_QUERY_LENGTH = 3;
 
         public bool enabled { get; set; default = true; }
@@ -30,8 +31,18 @@ namespace Synapse {
                 var file = File.new_for_uri (uri);
                 var parent = file.get_parent ();
                 var content_type = mime ?? "application/octet-stream";
-                var icon = ContentType.get_icon (content_type) as ThemedIcon;
-                var icon_name = icon != null ? icon.get_names ()[0] : "text-x-generic";
+                var icon_name = "text-x-generic";
+                var themed = ContentType.get_icon (content_type) as ThemedIcon;
+                if (themed != null) {
+                    // First name the icon theme really has (e.g. text-plain is missing, text-x-generic is not)
+                    var theme = Gtk.IconTheme.get_for_display (Gdk.Display.get_default ());
+                    foreach (unowned var candidate in themed.get_names ()) {
+                        if (theme.has_icon (candidate)) {
+                            icon_name = candidate;
+                            break;
+                        }
+                    }
+                }
 
                 Object (
                     uri: uri,
@@ -58,8 +69,7 @@ namespace Synapse {
                 typeof (LocalSearchPlugin),
                 "system-search",
                 register_plugin,
-                DBusService.get_default ().service_is_available (MINER_NAME) ||
-                DBusService.get_default ().service_is_available ("org.freedesktop.LocalSearch3")
+                true // the miner lives on the session bus; get_connection () copes when it is absent
             );
         }
 
@@ -69,12 +79,15 @@ namespace Synapse {
 
         private Tsparql.SparqlConnection? connection = null;
 
+        private int64 retry_after = 0;
+
         private async Tsparql.SparqlConnection? get_connection () {
-            if (connection == null) {
+            if (connection == null && get_monotonic_time () >= retry_after) {
                 try {
                     connection = yield Tsparql.SparqlConnection.bus_new_async (MINER_NAME, null, null, null);
                 } catch (Error e) {
                     debug ("localsearch is not available: %s", e.message);
+                    retry_after = get_monotonic_time () + 30 * TimeSpan.SECOND; // do not retry on every keystroke
                 }
             }
             return connection;
@@ -110,14 +123,15 @@ namespace Synapse {
                     ORDER BY DESC (nfo:fileLastAccessed (?f)) LIMIT ~limit
                 """, q.cancellable);
                 statement.bind_string ("text", text);
-                statement.bind_int ("limit", MAX_HITS);
+                statement.bind_int ("limit", FETCH_LIMIT);
 
                 var cursor = yield statement.execute_async (q.cancellable);
                 var rank = Match.Score.BELOW_AVERAGE;
-                while (yield cursor.next_async (q.cancellable)) {
+                var seen = new Gee.HashSet<string> ();
+                while (seen.size < MAX_HITS && yield cursor.next_async (q.cancellable)) {
                     var uri = cursor.get_string (0);
                     var name = cursor.get_string (1);
-                    if (uri == null || name == null || name.has_prefix (".")) {
+                    if (uri == null || name == null || name.has_prefix (".") || !seen.add (uri)) {
                         continue;
                     }
                     results.add (new Result (uri, name, cursor.get_string (2)), rank);
