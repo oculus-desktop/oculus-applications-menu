@@ -299,7 +299,7 @@ public class Slingshot.Backend.App : Object {
             );
 
             shell_section.append (
-                _("View in AppCenter"),
+                _("View in Software"),
                 ACTION_PREFIX + VIEW_ACTION
             );
 
@@ -345,7 +345,7 @@ public class Slingshot.Backend.App : Object {
             } catch (Error error) {
                 var app_info = new DesktopAppInfo (desktop_id);
                 var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (
-                    "Unable to open %s in AppCenter".printf (app_info.get_display_name ()),
+                    "Unable to open %s in Software".printf (app_info.get_display_name ()),
                     "",
                     "dialog-error",
                     Gtk.ButtonsType.CLOSE

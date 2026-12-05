@@ -11,27 +11,27 @@
   <icon type="stock">preferences-desktop-applications</icon>
   <name>Applications Menu</name>
   <summary>Open and search for apps</summary>
+  <description>
+    <p>Based on upstream work by elementary, Inc.</p>
+  </description>
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/elementary/applications-menu/8.0.0/data/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/oculus-desktop/oculus-desktop/HEAD/data/screenshot.png</image>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/elementary/applications-menu/8.0.0/data/screenshot-dark.png</image>
+      <image>https://raw.githubusercontent.com/oculus-desktop/oculus-desktop/HEAD/data/screenshot-dark.png</image>
     </screenshot>
   </screenshots>
 
-  <url type="bugtracker">https://github.com/elementary/applications-menu/issues</url>
-  <url type="donation">https://elementary.io/get-involved#funding</url>
-  <url type="help">https://github.com/elementary/applications-menu/discussions/categories/q-a</url>
-  <url type="homepage">https://elementary.io/</url>
-  <url type="translate">https://l10n.elementary.io/projects/wingpanel/applications-menu/</url>
+  <url type="bugtracker">https://github.com/oculus-desktop/os-image/issues</url>
+  <url type="help">https://oculusdesktop.com/help</url>
+  <url type="homepage">https://oculusdesktop.com/</url>
 
-  <developer id="org.elementaryos">
-    <name>elementary, Inc.</name>
+  <developer id="com.oculusdesktop">
+    <name>Oculus Desktop Project</name>
   </developer>
-  <project_group>elementary</project_group>
-  <update_contact>contact_at_elementary.io</update_contact>
+  <project_group>Oculus Desktop</project_group>
 
   <releases>
     <release version="8.0.4" date="2026-02-05" urgency="medium">
@@ -42,7 +42,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/677">Wingpanel crash after click or hit enter on calculation result</issue>
+        <issue>Wingpanel crash after click or hit enter on calculation result</issue>
       </issues>
     </release>
 
@@ -54,7 +54,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/686">Apps opens twice when pressing Enter in search</issue>
+        <issue>Apps opens twice when pressing Enter in search</issue>
       </issues>
     </release>
 
@@ -66,9 +66,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/41">Badge gets clipped when the count number is really high.</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/122">After installing a new application the icon doesn't show</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/615">Applications installed from Flathub, after being installed, appear without their proper icons</issue>
+        <issue>Badge gets clipped when the count number is really high.</issue>
+        <issue>After installing a new application the icon doesn't show</issue>
+        <issue>Applications installed from Flathub, after being installed, appear without their proper icons</issue>
       </issues>
     </release>
 
@@ -80,8 +80,8 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/621">Add to dock/Remove from dock does not always appear</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/620">Improve context menu label consistency</issue>
+        <issue>Add to dock/Remove from dock does not always appear</issue>
+        <issue>Improve context menu label consistency</issue>
       </issues>
     </release>
     
@@ -93,10 +93,10 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/388">Grid view: erratic keyboard navigation</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/498">Incorrectly named instant answer</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/566">Searching "next" shows calculated 0 as result</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/584">Focused item does not change after changing pages using ShiftArrow or PgUp/PgDn or Home</issue>
+        <issue>Grid view: erratic keyboard navigation</issue>
+        <issue>Incorrectly named instant answer</issue>
+        <issue>Searching "next" shows calculated 0 as result</issue>
+        <issue>Focused item does not change after changing pages using ShiftArrow or PgUp/PgDn or Home</issue>
       </issues>
     </release>
 
@@ -108,7 +108,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/546">Incorrect shortcuts in a tooltip</issue>
+        <issue>Incorrect shortcuts in a tooltip</issue>
       </issues>
     </release>
 
@@ -124,9 +124,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/applications-menu/issues/548">Reduce false-positives for focus-stealing prevention</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/474">Irrelevant results with all-caps search</issue>
-        <issue url="https://github.com/elementary/applications-menu/issues/439">Calculator does not show all available digits in result</issue>
+        <issue>Reduce false-positives for focus-stealing prevention</issue>
+        <issue>Irrelevant results with all-caps search</issue>
+        <issue>Calculator does not show all available digits in result</issue>
       </issues>
     </release>
 
