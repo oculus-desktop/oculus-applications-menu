@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2023 elementary, Inc. (https://elementary.io)
  */
 
-[DBus (name = "io.elementary.dock.items", timeout = 120000)]
+[DBus (name = "com.oculusdesktop.dock.items", timeout = 120000)]
 public interface DockDBus : Object {
     public abstract void add_launcher (string app_id) throws DBusError, IOError;
     public abstract void remove_launcher (string app_id) throws DBusError, IOError;
@@ -13,8 +13,8 @@ public interface DockDBus : Object {
 public class Slingshot.Backend.Dock : Object {
     public DockDBus? dbus { get; private set; default = null; }
 
-    private const string DBUS_NAME = "io.elementary.dock";
-    private const string DBUS_PATH = "/io/elementary/dock";
+    private const string DBUS_NAME = "com.oculusdesktop.dock";
+    private const string DBUS_PATH = "/com/oculusdesktop/dock";
     private const uint RECONNECT_TIMEOUT = 5000U;
 
     private static Once<Dock> instance;

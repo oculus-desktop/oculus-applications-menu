@@ -258,7 +258,7 @@ public class Slingshot.Backend.App : Object {
             );
         }
 
-        if (Environment.find_program_in_path ("io.elementary.dock") != null) {
+        if (Environment.find_program_in_path ("com.oculusdesktop.dock") != null) {
             has_system_item = true;
 
             var dock = Backend.Dock.get_default ();
@@ -283,7 +283,7 @@ public class Slingshot.Backend.App : Object {
             on_dock_dbus_changed (dock);
         }
 
-        if (Environment.find_program_in_path ("io.elementary.appcenter") != null) {
+        if (Environment.find_program_in_path ("com.oculusdesktop.software") != null) {
             uninstall_action = new SimpleAction (UNINSTALL_ACTION, null);
             uninstall_action.activate.connect (action_uninstall);
 

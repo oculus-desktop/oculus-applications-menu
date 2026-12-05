@@ -1,7 +1,7 @@
 project(
   'slingshot',
   'vala', 'c',
-  version : '8.0.4',
+  version : '27.0',
   meson_version: '>=0.58.0'
 )
 
@@ -28,7 +28,7 @@ add_project_arguments(
     language: 'c'
 )
 
-pluginsdir = libdir / 'io.elementary.wingpanel.applications-menu'
+pluginsdir = libdir / 'com.oculusdesktop.wingpanel.applications-menu'
 add_project_arguments(
     '-DPLUGINSDIR="@0@"'.format(pluginsdir),
     language: 'c'

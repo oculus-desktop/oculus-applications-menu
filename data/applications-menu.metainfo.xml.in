@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Copyright 2019-2024 elementary, Inc. <contact@elementary.io> -->
 <component type="addon">
-  <id>io.elementary.wingpanel.applications-menu</id>
+  <id>com.oculusdesktop.wingpanel.applications-menu</id>
   <translation type="gettext">slingshot</translation>
-  <extends>io.elementary.wingpanel</extends>
+  <extends>com.oculusdesktop.wingpanel</extends>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0+</project_license>
   <compulsory_for_desktop>Pantheon</compulsory_for_desktop>
@@ -34,6 +34,11 @@
   <project_group>Oculus Desktop</project_group>
 
   <releases>
+    <release version="27.0" date="2026-12-05" urgency="medium">
+      <description>
+        <p>Part of Oculus Desktop 27.0.</p>
+      </description>
+    </release>
     <release version="8.0.4" date="2026-02-05" urgency="medium">
       <description>
         <p>Improvements:</p>

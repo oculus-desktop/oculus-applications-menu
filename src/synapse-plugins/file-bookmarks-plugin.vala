@@ -80,7 +80,7 @@ namespace Synapse {
                     }
 
                     if (appinfo == null) {
-                        appinfo = new DesktopAppInfo ("io.elementary.files.desktop");
+                        appinfo = new DesktopAppInfo ("com.oculusdesktop.files.desktop");
                     }
                 }
 
