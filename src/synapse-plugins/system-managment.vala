@@ -500,6 +500,84 @@ namespace Synapse {
             }
         }
 
+        /**
+         * Oculus Desktop downstream (oculus/launcher-extras): not for elementary upstream.
+         * Removal condition: elementary ships its own image-update action in Slingshot.
+         * Runs `pkexec /usr/bin/bootc upgrade`; polkit rule 50-oculus-bootc.rules allows exactly that
+         * command for active admin sessions.
+         */
+        private class BootcUpgradeAction : SystemAction {
+            private const string BOOTC = "/usr/bin/bootc";
+            private bool running = false;
+
+            public BootcUpgradeAction () {
+                Object (title: _("Bootc Upgrade"), match_type: MatchType.ACTION,
+                        description: _("Download and stage the latest system image"),
+                        icon_name: "system-software-update", has_thumbnail: false);
+                // ; seperated list of keywords
+                add_keywords (NC_("system_management_action_keyword", "bootc;upgrade;update;system update"));
+            }
+
+            public override bool action_allowed () {
+                return !running && FileUtils.test (BOOTC, FileTest.IS_EXECUTABLE);
+            }
+
+            public override void do_action () {
+                upgrade.begin ();
+            }
+
+            private async void upgrade () {
+                running = true;
+                notify_user (_("Updating the system"), _("Downloading the latest system image…"));
+
+                try {
+                    var proc = new Subprocess (
+                        SubprocessFlags.STDOUT_PIPE | SubprocessFlags.STDERR_MERGE,
+                        "pkexec", BOOTC, "upgrade"
+                    );
+                    string? output = null;
+                    yield proc.communicate_utf8_async (null, null, out output, null);
+
+                    if (proc.get_if_exited () && proc.get_exit_status () == 0) {
+                        var staged = output != null && !output.contains ("No update available");
+                        notify_user (
+                            _("System update finished"),
+                            staged ? _("The new image is staged and will be used after you restart.")
+                                   : _("The system is already up to date.")
+                        );
+                    } else if (proc.get_if_exited () && (proc.get_exit_status () == 126 || proc.get_exit_status () == 127)) {
+                        // pkexec: authorization dismissed or not obtained
+                        debug ("bootc upgrade was not authorized");
+                    } else {
+                        notify_user (_("System update failed"), _("Run “bootc upgrade” in a terminal for details."));
+                    }
+                } catch (GLib.Error err) {
+                    warning ("%s", err.message);
+                    notify_user (_("System update failed"), err.message);
+                } finally {
+                    running = false;
+                }
+            }
+
+            private void notify_user (string summary, string body) {
+                try {
+                    var notifications = new DBusProxy.for_bus_sync (
+                        BusType.SESSION, DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, null,
+                        "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                        "org.freedesktop.Notifications"
+                    );
+                    notifications.call_sync (
+                        "Notify",
+                        new Variant ("(susssasa{sv}i)", "Slingshot", 0u, "system-software-update",
+                                     summary, body, new string[0], new VariantBuilder (new VariantType ("a{sv}")), -1),
+                        DBusCallFlags.NONE, -1
+                    );
+                } catch (GLib.Error err) {
+                    warning ("Could not show notification: %s", err.message);
+                }
+            }
+        }
+
         static void register_plugin () {
             DataSink.PluginRegistry.get_default ().register_plugin (
                 typeof (SystemManagementPlugin),
@@ -524,6 +602,7 @@ namespace Synapse {
             actions.add (new HibernateAction ());
             actions.add (new ShutdownAction ());
             actions.add (new RestartAction ());
+            actions.add (new BootcUpgradeAction ());
         }
 
         public async ResultSet? search (Query q) throws SearchError {
