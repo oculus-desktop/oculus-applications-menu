@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: slingshot\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 14:35-0500\n"
+"POT-Creation-Date: 2026-12-12 15:49-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,15 +25,15 @@ msgstr ""
 msgid "Open and search apps"
 msgstr ""
 
-#: src/SlingshotView.vala:39
+#: src/SlingshotView.vala:40
 msgid "View as Grid"
 msgstr ""
 
-#: src/SlingshotView.vala:46
+#: src/SlingshotView.vala:47
 msgid "View by Category"
 msgstr ""
 
-#: src/SlingshotView.vala:63
+#: src/SlingshotView.vala:64
 msgid "Search Apps"
 msgstr ""
 
@@ -157,6 +157,11 @@ msgstr ""
 #: src/Views/SearchView.vala:266
 #, c-format
 msgid "No Results for “%s”"
+msgstr ""
+
+#: src/Widgets/OpenWindows.vala:97 src/synapse-plugins/windows-plugin.vala:138
+#, c-format
+msgid "%s — Workspace %d"
 msgstr ""
 
 #: src/synapse-core/Actions/RunnerAction.vala:33
@@ -396,9 +401,4 @@ msgstr ""
 
 #: src/synapse-plugins/system-managment.vala:552
 msgid "Run “bootc upgrade” in a terminal for details."
-msgstr ""
-
-#: src/synapse-plugins/windows-plugin.vala:138
-#, c-format
-msgid "%s — Workspace %d"
 msgstr ""

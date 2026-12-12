@@ -20,6 +20,7 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
     private Modality modality;
     private Widgets.Grid grid_view;
     private Widgets.SearchView search_view;
+    private Widgets.OpenWindows open_windows;
     private Widgets.CategoryView category_view;
 
     private static GLib.Settings settings { get; private set; default = null; }
@@ -87,7 +88,16 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
         var container = new Gtk.Box (VERTICAL, 12) {
             margin_top = 12
         };
+        open_windows = new Widgets.OpenWindows ();
+        open_windows.window_chosen.connect (() => {
+            var popover = (Gtk.Popover?) get_ancestor (typeof (Gtk.Popover));
+            if (popover != null) {
+                popover.popdown ();
+            }
+        });
+
         container.append (top_box);
+        container.append (open_windows);
         container.append (stack);
 
         // This function must be after creating the page switcher
@@ -290,6 +300,8 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
         set_modality ((Modality) settings.get_enum ("view-mode"));
         view_selector_revealer.transition_type = Gtk.RevealerTransitionType.SLIDE_RIGHT;
         stack.transition_type = Gtk.StackTransitionType.CROSSFADE;
+
+        open_windows.refresh ();
     }
 
     private void set_modality (Modality new_modality) {
@@ -297,16 +309,20 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
 
         switch (modality) {
             case Modality.NORMAL_VIEW:
+                open_windows.show_if_any ();
                 view_selector_revealer.set_reveal_child (true);
                 stack.set_visible_child_name ("normal");
                 break;
 
             case Modality.CATEGORY_VIEW:
+                open_windows.show_if_any ();
                 view_selector_revealer.set_reveal_child (true);
                 stack.set_visible_child_name ("category");
                 break;
 
             case Modality.SEARCH_VIEW:
+                // Typed searches list matching windows among their results instead
+                open_windows.reveal_child = false;
                 view_selector_revealer.set_reveal_child (false);
                 stack.set_visible_child_name ("search");
                 break;
