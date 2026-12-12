@@ -27,6 +27,7 @@ namespace Slingshot.Backend {
             typeof (Synapse.DesktopFilePlugin),
             typeof (Synapse.SwitchboardPlugin),
             typeof (Synapse.SystemManagementPlugin),
+            typeof (Synapse.WindowsPlugin),
             typeof (Synapse.LinkPlugin),
             typeof (Synapse.AppcenterPlugin),
             typeof (Synapse.FileBookmarkPlugin),

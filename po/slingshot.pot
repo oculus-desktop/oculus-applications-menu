@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: slingshot\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 21:02+0000\n"
+"POT-Creation-Date: 2026-12-12 14:35-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/Indicator.vala:69 src/Views/SearchView.vala:47
+#: src/Indicator.vala:69 src/Views/SearchView.vala:48
 msgid "Applications"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgstr ""
 msgid "Graphics"
 msgstr ""
 
-#: src/Backend/AppSystem.vala:127 src/Views/SearchView.vala:58
+#: src/Backend/AppSystem.vala:127 src/Views/SearchView.vala:59
 msgid "Internet"
 msgstr ""
 
@@ -81,7 +81,7 @@ msgstr ""
 msgid "System Tools"
 msgstr ""
 
-#: src/Backend/AppSystem.vala:153 src/Views/SearchView.vala:66
+#: src/Backend/AppSystem.vala:153 src/Views/SearchView.vala:69
 msgid "Other"
 msgstr ""
 
@@ -110,47 +110,51 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-#: src/Views/SearchView.vala:43
+#: src/Views/SearchView.vala:44
 msgid "Text"
 msgstr ""
 
-#: src/Views/SearchView.vala:45
+#: src/Views/SearchView.vala:46
 msgid "Calculation"
 msgstr ""
 
-#: src/Views/SearchView.vala:49
+#: src/Views/SearchView.vala:50
 msgid "Files"
 msgstr ""
 
-#: src/Views/SearchView.vala:52
+#: src/Views/SearchView.vala:53
 msgid "Actions"
 msgstr ""
 
-#: src/Views/SearchView.vala:54
+#: src/Views/SearchView.vala:55
 msgid "Search"
 msgstr ""
 
-#: src/Views/SearchView.vala:56
+#: src/Views/SearchView.vala:57
 msgid "Contacts"
 msgstr ""
 
-#: src/Views/SearchView.vala:60
+#: src/Views/SearchView.vala:61
 msgid "Settings"
 msgstr ""
 
-#: src/Views/SearchView.vala:62
+#: src/Views/SearchView.vala:63
+msgid "Open Windows"
+msgstr ""
+
+#: src/Views/SearchView.vala:65
 msgid "Application Actions"
 msgstr ""
 
-#: src/Views/SearchView.vala:64
+#: src/Views/SearchView.vala:67
 msgid "Bookmarks"
 msgstr ""
 
-#: src/Views/SearchView.vala:84
+#: src/Views/SearchView.vala:87
 msgid "Try changing search terms."
 msgstr ""
 
-#: src/Views/SearchView.vala:260
+#: src/Views/SearchView.vala:266
 #, c-format
 msgid "No Results for “%s”"
 msgstr ""
@@ -392,4 +396,9 @@ msgstr ""
 
 #: src/synapse-plugins/system-managment.vala:552
 msgid "Run “bootc upgrade” in a terminal for details."
+msgstr ""
+
+#: src/synapse-plugins/windows-plugin.vala:138
+#, c-format
+msgid "%s — Workspace %d"
 msgstr ""

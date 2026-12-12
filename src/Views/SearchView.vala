@@ -35,7 +35,8 @@ public enum Slingshot.Widgets.ResultType {
     CONTACT,
     INTERNET,
     SETTINGS,
-    LINK;
+    LINK,
+    WINDOW;
 
     public unowned string to_string () {
         switch (this) {
@@ -58,6 +59,8 @@ public enum Slingshot.Widgets.ResultType {
                 return _("Internet");
             case SETTINGS:
                 return _("Settings");
+            case WINDOW:
+                return _("Open Windows");
             case APP_ACTIONS:
                 return _("Application Actions");
             case BOOKMARK:
@@ -136,6 +139,7 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
             Idle.add (() => {
                 var search_item = row as SearchItem;
                 switch (search_item.result_type) {
+                    case ResultType.WINDOW:
                     case ResultType.APP_ACTIONS:
                     case ResultType.LINK:
                     case ResultType.SETTINGS:
@@ -235,6 +239,8 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
                 ResultType result_type = (ResultType) match.match_type;
                 if (match is Synapse.DesktopFilePlugin.ActionMatch) {
                     result_type = ResultType.APP_ACTIONS;
+                } else if (match is Synapse.WindowsPlugin.WindowMatch) {
+                    result_type = ResultType.WINDOW;
                 } else if (match is Synapse.SwitchboardObject) {
                     result_type = ResultType.SETTINGS;
                 } else if (match is Synapse.LinkPlugin.Result) {
@@ -303,6 +309,13 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
         var item1 = row1 as SearchItem;
         var item2 = row2 as SearchItem;
         if (item1.result_type != item2.result_type) {
+            // Open windows come first: they are what you most likely mean
+            if (item1.result_type == ResultType.WINDOW) {
+                return -1;
+            } else if (item2.result_type == ResultType.WINDOW) {
+                return 1;
+            }
+
             return item1.result_type - item2.result_type;
         }
 

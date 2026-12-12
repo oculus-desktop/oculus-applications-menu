@@ -57,4 +57,5 @@ src/synapse-plugins/file-bookmarks-plugin.vala
 src/synapse-plugins/link-plugin.vala
 src/synapse-plugins/switchboard-plugin.vala
 src/synapse-plugins/system-managment.vala
+src/synapse-plugins/windows-plugin.vala
 src/synapse-plugins/worker-link.vala

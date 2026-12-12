@@ -67,6 +67,7 @@ sources = [
     'synapse-plugins/file-bookmarks-plugin.vala',
     'synapse-plugins/switchboard-plugin.vala',
     'synapse-plugins/system-managment.vala',
+    'synapse-plugins/windows-plugin.vala',
     'synapse-plugins/link-plugin.vala',
     'synapse-plugins/appcenter-plugin.vala',
     'synapse-plugins/localsearch-plugin.vala',
