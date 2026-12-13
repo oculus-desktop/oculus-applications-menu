@@ -142,7 +142,7 @@ public class Slingshot.Backend.App : Object {
 
                     var context = Gdk.Display.get_default ().get_app_launch_context ();
                     context.set_timestamp (Gdk.CURRENT_TIME);
-                    switcheroo_control.apply_gpu_environment (context, uses_default_gpu ());
+                    switcheroo_control.apply_gpu_environment (context, uses_default_gpu (), gpu_app_id ());
 
                     new DesktopAppInfo (desktop_id).launch (null, context);
 
@@ -199,12 +199,13 @@ public class Slingshot.Backend.App : Object {
     // Whether this app runs on the default (integrated) GPU right now: the user's choice for the current power
     // state, else the app's own PrefersNonDefaultGPU.
     private bool uses_default_gpu () {
-        var app_id = desktop_id ?? "";
-        if (app_id.has_suffix (".desktop")) {
-            app_id = app_id.substring (0, app_id.length - ".desktop".length);
-        }
+        return GpuPreference.get_default ().use_default_gpu (gpu_app_id (), !prefers_default_gpu);
+    }
 
-        return GpuPreference.get_default ().use_default_gpu (app_id, !prefers_default_gpu);
+    // The id the user's graphics choices are stored under (the Flatpak app id, without ".desktop")
+    private string gpu_app_id () {
+        var id = desktop_id ?? "";
+        return id.has_suffix (".desktop") ? id.substring (0, id.length - ".desktop".length) : id;
     }
 
     public Gtk.PopoverMenu get_context_menu (Gtk.Widget parent) {
@@ -242,7 +243,7 @@ public class Slingshot.Backend.App : Object {
                     var context = Gdk.Display.get_default ().get_app_launch_context ();
                     context.set_timestamp (Gdk.CURRENT_TIME);
 
-                    switcheroo_control.apply_gpu_environment (context, other_gpu_is_default);
+                    switcheroo_control.apply_gpu_environment (context, other_gpu_is_default, gpu_app_id ());
 
                     app_info.launch (null, context);
                     launched (this);
