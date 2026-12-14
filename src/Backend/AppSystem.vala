@@ -217,6 +217,30 @@ public class Slingshot.Backend.AppSystem : Object {
         return sorted_apps;
     }
 
+    public void update_launcher_entry (string sender_name, Variant parameters) {
+        // Wait to let further update requests come in to catch the case where one application
+        // sends out multiple LauncherEntry-updates with different application-uris, e.g. Nautilus
+        Idle.add (() => {
+            string app_uri;
+            VariantIter prop_iter;
+            parameters.get ("(sa{sv})", out app_uri, out prop_iter);
+
+            foreach (var app in get_apps_by_name ()) {
+                if (app_uri == "application://" + app.desktop_id) {
+                    app.perform_unity_update (sender_name, prop_iter);
+                }
+            }
+
+            return Source.REMOVE;
+        });
+    }
+
+    public void remove_launcher_entry (string sender_name) {
+        foreach (var app in get_apps_by_name ()) {
+            app.remove_launcher_entry (sender_name);
+        }
+    }
+
     private static int sort_apps_by_name (Backend.App a, Backend.App b) {
         return a.name.collate (b.name);
     }

@@ -23,6 +23,8 @@ public class Slingshot.Indicator : Wingpanel.Indicator {
     private DBusService? dbus_service = null;
     private Granite.Box? display_box = null;
     private SlingshotView? view = null;
+    private Home.HomeController? home = null;
+    private static GLib.Settings settings;
 
     private static GLib.Settings? keybinding_settings;
     private static GLib.Settings? gala_behavior_settings;
@@ -32,6 +34,8 @@ public class Slingshot.Indicator : Wingpanel.Indicator {
     }
 
     static construct {
+        settings = new GLib.Settings ("io.elementary.desktop.wingpanel.applications-menu");
+
         if (SettingsSchemaSource.get_default ().lookup (KEYBINDING_SCHEMA, true) != null) {
             keybinding_settings = new GLib.Settings (KEYBINDING_SCHEMA);
         }
@@ -47,6 +51,21 @@ public class Slingshot.Indicator : Wingpanel.Indicator {
 
         weak Gtk.IconTheme default_theme = Gtk.IconTheme.get_for_display (Gdk.Display.get_default ());
         default_theme.add_resource_path ("/io/elementary/desktop/wingpanel/applications-menu/icons");
+
+        // The Home Screen exists from the start, not only once the panel button is used
+        Idle.add (() => {
+            home = new Home.HomeController (settings);
+            settings.changed.connect (update_visibility);
+            update_visibility ();
+            return Source.REMOVE;
+        });
+    }
+
+    // With the apps on the desktop the panel button is optional, unless the launcher key still opens its popover
+    private void update_visibility () {
+        visible = !Home.HomeController.is_enabled (settings)
+            || settings.get_boolean ("home-keep-panel-button")
+            || settings.get_string ("home-super-action") == "menu";
     }
 
     public override Gtk.Widget? get_widget () {
@@ -95,7 +114,7 @@ public class Slingshot.Indicator : Wingpanel.Indicator {
             }
         }
 
-        visible = true;
+        update_visibility ();
 
         return display_box;
     }

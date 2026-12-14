@@ -162,32 +162,11 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
     }
 
     public void update_launcher_entry (string sender_name, GLib.Variant parameters, bool is_retry = false) {
-        if (!is_retry) {
-            // Wait to let further update requests come in to catch the case where one application
-            // sends out multiple LauncherEntry-updates with different application-uris, e.g. Nautilus
-            Idle.add (() => {
-                update_launcher_entry (sender_name, parameters, true);
-                return false;
-            });
-
-            return;
-        }
-
-        string app_uri;
-        VariantIter prop_iter;
-        parameters.get ("(sa{sv})", out app_uri, out prop_iter);
-
-        foreach (var app in app_system.get_apps_by_name ()) {
-            if (app_uri == "application://" + app.desktop_id) {
-                app.perform_unity_update (sender_name, prop_iter);
-            }
-        }
+        app_system.update_launcher_entry (sender_name, parameters);
     }
 
     public void remove_launcher_entry (string sender_name) {
-        foreach (var app in app_system.get_apps_by_name ()) {
-            app.remove_launcher_entry (sender_name);
-        }
+        app_system.remove_launcher_entry (sender_name);
     }
 
     private void search_entry_activated () {

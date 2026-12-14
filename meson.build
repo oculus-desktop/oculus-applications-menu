@@ -65,6 +65,7 @@ config_file = configure_file(
     configuration: config_data
 )
 
+subdir('protocol')
 subdir('src')
 subdir('data')
 subdir('po')

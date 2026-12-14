@@ -124,13 +124,12 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
                 ), 0, 0
             );
 
-            return new Gdk.ContentProvider.union ({
-                new Gdk.ContentProvider.for_value (drag_item.app_uri)
-            });
+            return new Gdk.ContentProvider.union (Utils.drag_content (drag_item.app_uri));
         });
 
-        drag_source.drag_begin.connect ((drag_source, drag) => {
-            ((Gtk.Popover) get_ancestor (typeof (Gtk.Popover))).popdown ();
+        // Closing the menu takes the row off screen, which would end the drag, so wait until it is over
+        drag_source.drag_end.connect (() => {
+            Utils.dismiss_launcher (this);
         });
 
         list_box.move_cursor.connect (move_cursor);
@@ -154,7 +153,7 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
                         break;
                 }
 
-                ((Gtk.Popover) get_ancestor (typeof (Gtk.Popover))).popdown ();
+                Utils.dismiss_launcher (this);
 
                 return false;
             });
@@ -288,7 +287,7 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
         var search_item = new SearchItem (app, search_term, result_type);
         app.start_search.connect ((search, target) => start_search (search, target));
 
-        app.launched.connect (() => ((Gtk.Popover) get_ancestor (typeof (Gtk.Popover))).popdown ());
+        app.launched.connect (() => Utils.dismiss_launcher (this));
 
         list_box.append (search_item);
     }

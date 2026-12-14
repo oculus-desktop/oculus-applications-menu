@@ -5,6 +5,26 @@
     <value nick='category' value='1'/>
   </enum>
 
+  <enum id="LauncherStyle">
+    <value nick='menu' value='0'/>
+    <value nick='home-screen' value='1'/>
+  </enum>
+
+  <enum id="HomeMonitors">
+    <value nick='primary' value='0'/>
+    <value nick='all' value='1'/>
+  </enum>
+
+  <enum id="HomeSuperAction">
+    <value nick='home' value='0'/>
+    <value nick='menu' value='1'/>
+  </enum>
+
+  <enum id="HomeSort">
+    <value nick='name' value='0'/>
+    <value nick='custom' value='1'/>
+  </enum>
+
   <schema path="/io/elementary/desktop/wingpanel/applications-menu/" id="io.elementary.desktop.wingpanel.applications-menu">
     <key name="use-category" type="b">
       <default>false</default>
@@ -16,6 +36,56 @@
       <default>'grid'</default>
       <summary>Whether to show the app list as a grid or in categories</summary>
       <description>Save the current view of the launcher.</description>
+    </key>
+
+    <key enum="LauncherStyle" name="launcher-style">
+      <default>'menu'</default>
+      <summary>Where the apps are shown</summary>
+      <description>In a menu that opens from the panel, or on the desktop behind all windows.</description>
+    </key>
+
+    <key type="i" name="home-icon-size">
+      <range min="48" max="128"/>
+      <default>96</default>
+      <summary>Icon size on the Home Screen</summary>
+    </key>
+
+    <key enum="HomeMonitors" name="home-monitors">
+      <default>'primary'</default>
+      <summary>Which monitors show the Home Screen</summary>
+    </key>
+
+    <key enum="HomeSuperAction" name="home-super-action">
+      <default>'home'</default>
+      <summary>What the applications menu keys do with the Home Screen on</summary>
+      <description>Show the Home Screen, minimizing windows, or open the menu over them.</description>
+    </key>
+
+    <key type="b" name="home-show-search">
+      <default>true</default>
+      <summary>Show the search field on the Home Screen</summary>
+    </key>
+
+    <key type="b" name="home-dim-wallpaper">
+      <default>false</default>
+      <summary>Darken the wallpaper behind the Home Screen</summary>
+    </key>
+
+    <key enum="HomeSort" name="home-sort">
+      <default>'custom'</default>
+      <summary>Order of the apps on the Home Screen</summary>
+      <description>By name, or as the user has arranged them, with folders. Unarranged apps are by name.</description>
+    </key>
+
+    <key type="a(sas)" name="home-layout">
+      <default>[]</default>
+      <summary>The arranged apps and folders of the Home Screen</summary>
+      <description>Each item is a folder name, empty for a single app, and the desktop ids in it.</description>
+    </key>
+
+    <key type="b" name="home-keep-panel-button">
+      <default>false</default>
+      <summary>Keep the Applications button in the panel with the Home Screen on</summary>
     </key>
   </schema>
 </schemalist>

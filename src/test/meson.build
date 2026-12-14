@@ -22,3 +22,14 @@ converter_plugin_test = executable(
 
 test('Calculator Plugin core test', calculator_plugin_test)
 test('Converter Plugin core test', converter_plugin_test)
+home_layout_test = executable(
+    meson.project_name() + 'home-layout-test',
+    'HomeLayoutTest.vala',
+    meson.project_source_root() + '/src/Home/Layout.vala',
+    dependencies: [
+        glib_dep,
+        gobject_dep,
+        gee_dep,
+    ]
+)
+test('Home Screen layout test', home_layout_test)

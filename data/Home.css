@@ -1,0 +1,68 @@
+window.home-screen {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+window.home-screen.dim {
+    background: rgba(0, 0, 0, 0.35);
+}
+
+window.home-screen .home-app {
+    color: white;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+window.home-screen .switcher {
+    color: white;
+}
+
+window.home-screen .home-results {
+    padding: 6px;
+}
+
+window.home-screen .home-folder-tile {
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 22%;
+}
+
+window.home-screen .drop-into {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+window.home-screen .drop-before {
+    box-shadow: inset 3px 0 0 white;
+}
+
+window.home-screen .drop-after {
+    box-shadow: inset -3px 0 0 white;
+}
+
+window.home-screen .drop-before:dir(rtl) {
+    box-shadow: inset -3px 0 0 white;
+}
+
+window.home-screen .drop-after:dir(rtl) {
+    box-shadow: inset 3px 0 0 white;
+}
+
+window.home-screen .home-scrim {
+    background: rgba(10, 20, 40, 0.45);
+}
+
+window.home-screen .home-folder-card {
+    background: rgba(40, 50, 75, 0.92);
+    border-radius: 24px;
+    padding: 24px;
+}
+
+window.home-screen .home-folder-title {
+    color: white;
+    font-size: 1.5em;
+    font-weight: 700;
+}
+
+/* The Home Screen is the desktop: it doesn't fade when a window or another monitor has focus */
+window.home-screen .home-app:backdrop {
+    filter: none;
+}

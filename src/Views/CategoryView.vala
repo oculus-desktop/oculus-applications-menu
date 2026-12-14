@@ -62,7 +62,7 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
         listbox.row_activated.connect ((row) => {
             Idle.add (() => {
                 ((AppListRow) row).launch ();
-                ((Gtk.Popover) get_ancestor (typeof (Gtk.Popover))).popdown ();
+                Utils.dismiss_launcher (this);
 
                 return false;
             });
@@ -127,12 +127,11 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
                 ), 0, 0
             );
 
-            return new Gdk.ContentProvider.union ({
-                new Gdk.ContentProvider.for_value ("file://" + drag_item.desktop_path)
-            });
+            return new Gdk.ContentProvider.union (Utils.drag_content (File.new_for_path (drag_item.desktop_path).get_uri ()));
         });
-        drag_source.drag_begin.connect ((drag_source, drag) => {
-            ((Gtk.Popover) get_ancestor (typeof (Gtk.Popover))).popdown ();
+        // Closing the menu takes the row off screen, which would end the drag, so wait until it is over
+        drag_source.drag_end.connect (() => {
+            Utils.dismiss_launcher (this);
         });
 
         listbox.add_controller (click_controller);

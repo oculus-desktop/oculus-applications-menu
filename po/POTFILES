@@ -1,6 +1,11 @@
 src/Indicator.vala
 src/SlingshotView.vala
 
+src/Home/Arrangement.vala
+src/Home/FolderPanel.vala
+src/Home/HomeView.vala
+src/Home/HomeWindow.vala
+
 src/Backend/AppCenter.vala
 src/Backend/AppSystem.vala
 src/Backend/App.vala

@@ -208,7 +208,7 @@ public class Slingshot.Backend.App : Object {
         return id.has_suffix (".desktop") ? id.substring (0, id.length - ".desktop".length) : id;
     }
 
-    public Gtk.PopoverMenu get_context_menu (Gtk.Widget parent) {
+    public Gtk.PopoverMenu get_context_menu (Gtk.Widget parent, GLib.MenuModel? extra = null) {
         var actions_section = new GLib.Menu ();
         var shell_section = new GLib.Menu ();
 
@@ -310,6 +310,10 @@ public class Slingshot.Backend.App : Object {
         }
 
         var model = new GLib.Menu ();
+        if (extra != null) {
+            model.append_section (null, extra);
+        }
+
         model.append_section (null, actions_section);
         model.append_section (null, shell_section);
 

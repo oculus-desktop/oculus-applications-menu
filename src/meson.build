@@ -10,6 +10,16 @@ sources = [
     'SlingshotView.vala',
     'Utils.vala',
 
+    'Home/Arrangement.vala',
+    'Home/DesktopShell.vala',
+    'Home/DragItem.vala',
+    'Home/FolderButton.vala',
+    'Home/FolderPanel.vala',
+    'Home/Layout.vala',
+    'Home/HomeController.vala',
+    'Home/HomeView.vala',
+    'Home/HomeWindow.vala',
+
     'Backend/AppCenter.vala',
     'Backend/AppSystem.vala',
     'Backend/App.vala',
@@ -90,6 +100,7 @@ dependencies = [
     math_dep,
     posix_dep,
     tinysparql_dep,
+    desktop_shell_dep,
 ]
 
 wingpanel_indicatorsdir = wingpanel_dep.get_variable('indicatorsdir', pkgconfig_define: ['libdir', libdir])
