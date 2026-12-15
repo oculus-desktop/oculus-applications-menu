@@ -9,10 +9,10 @@ namespace Synapse {
         public HashTable<string, Variant> properties;
     }
 
-    [DBus (name = "org.pantheon.gala.DesktopIntegration")]
+    [DBus (name = "com.oculusdesktop.gala.DesktopIntegration")]
     public interface GalaDesktopIntegration : Object {
-        public const string UNIQUE_NAME = "org.pantheon.gala";
-        public const string OBJECT_PATH = "/org/pantheon/gala/DesktopInterface";
+        public const string UNIQUE_NAME = "com.oculusdesktop.gala.DesktopIntegration";
+        public const string OBJECT_PATH = "/com/oculusdesktop/gala/DesktopIntegration";
 
         public abstract GalaWindow[] get_windows () throws GLib.Error;
         public abstract int get_active_workspace () throws GLib.Error;
