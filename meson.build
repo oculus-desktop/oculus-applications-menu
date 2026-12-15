@@ -49,13 +49,6 @@ wingpanel_dep = dependency('wingpanel-9', version: '>=2.1.0')
 posix_dep = meson.get_compiler('vala').find_library('posix')
 tinysparql_dep = dependency('tinysparql-3.0') # Oculus: indexed file search via localsearch
 
-zeitgeist_dep = []
-
-if get_option('with-zeitgeist')
-    zeitgeist_dep = dependency('zeitgeist-2.0')
-    add_project_arguments('--define=HAVE_ZEITGEIST', language: 'vala')
-endif
-
 config_data = configuration_data()
 config_data.set_quoted('LOCALEDIR', prefix / get_option('localedir'))
 config_data.set_quoted('GETTEXT_PACKAGE', meson.project_name())

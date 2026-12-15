@@ -27,15 +27,11 @@ public class Slingshot.Backend.AppSystem : Object {
 
     private GLib.AppInfoMonitor app_monitor;
 
-#if HAVE_ZEITGEIST
     private RelevancyService rl_service;
-#endif
 
     construct {
-#if HAVE_ZEITGEIST
         rl_service = new RelevancyService ();
         rl_service.update_complete.connect (update_popularity);
-#endif
 
         app_monitor = GLib.AppInfoMonitor.@get ();
         app_monitor.changed.connect (queue_update_app_system);
@@ -62,9 +58,7 @@ public class Slingshot.Backend.AppSystem : Object {
 
     private void update_app_system () {
         debug ("Updating Applications menu tree…");
-#if HAVE_ZEITGEIST
         rl_service.refresh_popularity ();
-#endif
 
         update_categories_index ();
         changed ();
@@ -193,13 +187,11 @@ public class Slingshot.Backend.AppSystem : Object {
         }
     }
 
-#if HAVE_ZEITGEIST
     private void update_popularity () {
         foreach (Gee.ArrayList<App> category in apps.values)
             foreach (App app in category)
                 app.popularity = rl_service.get_app_popularity (app.desktop_id);
     }
-#endif
 
     public SList<App> get_apps_by_name () {
         var sorted_apps = new SList<App> ();

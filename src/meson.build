@@ -1,10 +1,3 @@
-zeitgeist_backend_source = []
-if get_option('with-zeitgeist')
-    zeitgeist_backend_source = [
-        'synapse-core/relevancy-backend-zg.vala'
-    ]
-endif
-
 sources = [
     'Indicator.vala',
     'SlingshotView.vala',
@@ -63,9 +56,10 @@ sources = [
     'synapse-core/desktop-file-service.vala',
     'synapse-core/query.vala',
     'synapse-core/relevancy-service.vala',
+    'synapse-core/activity-log.vala',
+    'synapse-core/relevancy-backend-activity.vala',
     'synapse-core/result-set.vala',
     'synapse-core/utils.vala',
-    zeitgeist_backend_source,
 
     'synapse-plugins/worker-link.vala',
     'synapse-plugins/converter-plugin/converter-plugin.vala',
@@ -94,7 +88,6 @@ dependencies = [
     gee_dep,
     gtk_dep,
     json_glib_dep,
-    zeitgeist_dep,
     wingpanel_dep,
     adwaita_dep,
     math_dep,

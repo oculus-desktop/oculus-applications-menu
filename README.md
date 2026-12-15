@@ -17,7 +17,6 @@ You'll need the following dependencies:
 * libjson-glib-dev
 * libswitchboard-3-dev
 * libwingpanel-9-dev
-* libzeitgeist-2.0-dev
 * meson
 * pkg-config
 * valac
