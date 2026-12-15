@@ -80,6 +80,7 @@ sources = [
 ]
 
 dependencies = [
+    gtk_layer_shell_dep,
     glib_dep,
     gobject_dep,
     gio_dep,

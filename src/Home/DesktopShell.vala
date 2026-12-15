@@ -38,7 +38,7 @@ public class Slingshot.Home.DesktopShell : Object {
 
     private static void handle_global (void* data, Wl.Registry registry, uint32 name, string @interface, uint32 version) {
         if (@interface == "oculus_desktop_shell_v1") {
-            shell = registry.bind<OculusDesktop.Shell> (name, ref OculusDesktop.Shell.iface, 1);
+            shell = registry.bind<OculusDesktop.Shell> (name, ref OculusDesktop.Shell.iface, uint32.min (version, 2));
         }
     }
 
@@ -46,11 +46,11 @@ public class Slingshot.Home.DesktopShell : Object {
         // libwayland calls every member of the listener, so there has to be one
     }
 
-    /** Puts a mapped window on the desktop of a monitor; an empty connector means the primary monitor. */
-    public void make_desktop (Gtk.Window window, string connector) {
+    /** Tells the shell that a mapped layer-shell window is the desktop of its monitor. */
+    public void make_desktop (Gtk.Window window) {
         var surface = window.get_surface () as Gdk.Wayland.Surface;
-        if (surface != null) {
-            shell.make_desktop (surface.get_wl_surface (), connector);
+        if (surface != null && shell.get_version () >= 2) {
+            shell.get_surface_extras (surface.get_wl_surface ()).make_desktop ();
         }
     }
 
