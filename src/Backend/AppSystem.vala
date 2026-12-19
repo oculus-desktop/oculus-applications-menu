@@ -73,7 +73,7 @@ public class Slingshot.Backend.AppSystem : Object {
                 // Accessibility spec must have either the Utility or Settings category, and we display an accessibility
                 // submenu already for the ones that do not have Settings, so don't display accessibility applications here
                 excluded_categories = { "Accessibility", "System" },
-                excluded_applications = { "org.gnome.font-viewer.desktop", "org.gnome.FileRoller.desktop" }
+                excluded_applications = { "org.gnome.font-viewer.desktop" }
             }
         );
 
@@ -146,7 +146,7 @@ public class Slingshot.Backend.AppSystem : Object {
         var other_category =
             new Category (_("Other"), true) {
                 excluded_categories = { "Core", "Screensaver", "Settings" },
-                excluded_applications = { "htop.desktop", "onboard.desktop", "org.gnome.FileRoller.desktop", "org.gnome.font-viewer.desktop" }
+                excluded_applications = { "htop.desktop", "onboard.desktop", "org.gnome.font-viewer.desktop" }
             };
 
         foreach (var app in GLib.AppInfo.get_all ()) {
