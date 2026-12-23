@@ -158,6 +158,10 @@ public class Slingshot.Backend.AppSystem : Object {
                 continue;
             }
 
+            if (AiSwitch.hides (desktop_app)) {
+                continue;
+            }
+
             if (desktop_app.get_boolean ("Terminal")) {
                 continue;
             }

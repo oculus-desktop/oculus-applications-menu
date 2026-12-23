@@ -14,6 +14,7 @@ sources = [
     'Home/HomeWindow.vala',
 
     'Backend/AppCenter.vala',
+    'Backend/AiSwitch.vala',
     'Backend/AppSystem.vala',
     'Backend/App.vala',
     'Backend/Category.vala',
