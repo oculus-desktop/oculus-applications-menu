@@ -1,4 +1,4 @@
-sources = [
+sources = files(
     'Indicator.vala',
     'SlingshotView.vala',
     'Utils.vala',
@@ -77,8 +77,7 @@ sources = [
     'synapse-plugins/link-plugin.vala',
     'synapse-plugins/appcenter-plugin.vala',
     'synapse-plugins/localsearch-plugin.vala',
-    asresources
-]
+)
 
 dependencies = [
     gtk_layer_shell_dep,
@@ -107,6 +106,7 @@ c_args = [
 shared_module(
     meson.project_name(),
     sources,
+    asresources,
     config_file,
     dependencies: dependencies,
     c_args : c_args,

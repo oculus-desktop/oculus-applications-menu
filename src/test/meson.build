@@ -33,3 +33,28 @@ home_layout_test = executable(
     ]
 )
 test('Home Screen layout test', home_layout_test)
+
+# The whole launcher, driven over desktop files of its own. Built only for `meson test`
+test_schemas = custom_target('test-schemas',
+    input: meson.project_source_root() / 'data' / 'io.elementary.desktop.wingpanel.applications-menu.gschema.xml',
+    output: 'gschemas.compiled',
+    command: [find_program('glib-compile-schemas'), '--targetdir=@OUTDIR@', meson.project_source_root() / 'data'],
+    build_by_default: false
+)
+
+test('Launcher and Home Screen',
+    executable(
+        meson.project_name() + 'launcher-test',
+        'LauncherTest.vala', sources, asresources, config_file,
+        dependencies: dependencies,
+        c_args: c_args,
+        build_by_default: false
+    ),
+    depends: test_schemas,
+    env: [
+        'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(),
+        'GSETTINGS_BACKEND=memory',
+        'DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent',
+        'LANGUAGE=C'
+    ]
+)
