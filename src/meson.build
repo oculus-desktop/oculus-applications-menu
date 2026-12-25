@@ -114,7 +114,7 @@ shared_module(
     install_dir: wingpanel_indicatorsdir
 )
 
-executable(
+switchboard_helper = executable(
     'switchboard-plugin',
     'synapse-plugins/switchboard-plugin/plugin.vala',
     config_file,

@@ -253,7 +253,9 @@ public class Slingshot.Widgets.Grid : Gtk.Box {
     }
 
     public void last_page () {
-        set_page (paginator.n_pages);
+        if (paginator.n_pages > 0) {
+            set_page (paginator.n_pages - 1);
+        }
     }
 
     public void set_page (uint pos) {

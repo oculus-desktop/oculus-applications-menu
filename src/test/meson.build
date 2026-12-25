@@ -58,3 +58,23 @@ test('Launcher and Home Screen',
         'LANGUAGE=C'
     ]
 )
+
+# The launcher among its services: private buses with fakes on them, and programs that only note they ran
+test('Launcher with its services',
+    executable(
+        meson.project_name() + 'services-test',
+        'Fixtures.vala', 'FakeServices.vala', 'SystemTest.vala', 'SearchTest.vala', 'ViewsTest.vala',
+        sources, asresources, config_file,
+        dependencies: dependencies,
+        c_args: c_args,
+        build_by_default: false
+    ),
+    depends: switchboard_helper,
+    env: [
+        'LAUNCHER_SCHEMA=' + meson.project_source_root() / 'data' / 'io.elementary.desktop.wingpanel.applications-menu.gschema.xml',
+        'SWITCHBOARD_HELPER=' + switchboard_helper.full_path(),
+        'GSETTINGS_BACKEND=memory',
+        'LANGUAGE=C'
+    ],
+    timeout: 120
+)
