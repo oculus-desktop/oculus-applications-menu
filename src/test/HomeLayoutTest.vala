@@ -45,25 +45,25 @@ public static int main (string[] args) {
         layout.set_available ({ "b", "c" });
         layout.set_available ({ "a", "b", "c" });
         expect (layout, "a b c");
-        assert (!layout.customized);
+        assert_false (layout.customized);
     });
 
     Test.add_func ("/home-layout/move", () => {
         var layout = fresh ();
-        assert (layout.move ("e", "b", false));
+        assert_true (layout.move ("e", "b", false));
         expect (layout, "a e b c d");
-        assert (layout.move ("a", "c", true));
+        assert_true (layout.move ("a", "c", true));
         expect (layout, "e b c a d");
-        assert (layout.move_to_end ("e"));
+        assert_true (layout.move_to_end ("e"));
         expect (layout, "b c a d e");
-        assert (!layout.move ("b", "b", true));
-        assert (layout.customized);
+        assert_false (layout.move ("b", "b", true));
+        assert_true (layout.customized);
     });
 
     Test.add_func ("/home-layout/new-apps-go-last", () => {
         var layout = fresh ();
         layout.move ("e", "a", false);
-        assert (layout.set_available ({ "aa", "a", "b", "c", "d", "e" }));
+        assert_true (layout.set_available ({ "aa", "a", "b", "c", "d", "e" }));
         expect (layout, "e a b c d aa");
     });
 
@@ -79,39 +79,39 @@ public static int main (string[] args) {
 
     Test.add_func ("/home-layout/folders", () => {
         var layout = fresh ();
-        assert (layout.combine ("d", "c", "Games"));
+        assert_true (layout.combine ("d", "c", "Games"));
         expect (layout, "a b Games(c d) e");
-        assert (layout.combine ("a", "c", "ignored"));
+        assert_true (layout.combine ("a", "c", "ignored"));
         expect (layout, "b Games(c d a) e");
-        assert (!layout.combine ("a", "d", "ignored"));
-        assert (layout.move_in_folder ("a", "c", false));
+        assert_false (layout.combine ("a", "d", "ignored"));
+        assert_true (layout.move_in_folder ("a", "c", false));
         expect (layout, "b Games(a c d) e");
-        assert (layout.rename ("a", "  Play "));
-        assert (!layout.rename ("a", " "));
+        assert_true (layout.rename ("a", "  Play "));
+        assert_false (layout.rename ("a", " "));
         expect (layout, "b Play(a c d) e");
-        assert (layout.move_out ("c"));
+        assert_true (layout.move_out ("c"));
         expect (layout, "b Play(a d) c e");
         // A folder moves whole
-        assert (layout.move ("a", "e", true));
+        assert_true (layout.move ("a", "e", true));
         expect (layout, "b c e Play(a d)");
         // An app dragged out of it moves alone
-        assert (layout.move ("d", "b", false, true));
+        assert_true (layout.move ("d", "b", false, true));
         expect (layout, "d b c e Play(a)");
-        assert (layout.move_out ("a"));
+        assert_true (layout.move_out ("a"));
         expect (layout, "d b c e a");
     });
 
     Test.add_func ("/home-layout/dissolve", () => {
         var layout = fresh ();
         layout.combine ("e", "b", "Tools");
-        assert (layout.dissolve ("b"));
+        assert_true (layout.dissolve ("b"));
         expect (layout, "a b e c d");
     });
 
     Test.add_func ("/home-layout/combine-out-of-a-folder", () => {
         var layout = fresh ();
         layout.combine ("b", "a", "One");
-        assert (layout.combine ("b", "c", "Two"));
+        assert_true (layout.combine ("b", "c", "Two"));
         expect (layout, "One(a) Two(c b) d e");
     });
 
@@ -124,7 +124,7 @@ public static int main (string[] args) {
         other.load (layout.save ());
         other.set_available (APPS);
         expect (other, "e a Games(b d) c");
-        assert (other.customized);
+        assert_true (other.customized);
 
         // Hand-edited settings with an app listed twice
         other.load (Variant.parse (new VariantType ("a(sas)"), "[('', ['a']), ('F', ['a', 'b'])]"));

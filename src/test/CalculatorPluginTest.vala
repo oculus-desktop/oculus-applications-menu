@@ -17,10 +17,27 @@
 
 class Synapse.CalculatorPluginTest : Object {
     public static int main (string[] args) {
+        Test.init (ref args);
+        // Rejected expressions log criticals, which are expected here
+        Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR);
+        Test.add_func ("/calculator/operators", test_operators);
+        Test.add_func ("/calculator/formatting", test_formatting);
+        Test.add_func ("/calculator/roots", test_roots);
+        Test.add_func ("/calculator/modulos", test_modulos);
+        Test.add_func ("/calculator/constants", test_constants);
+        Test.add_func ("/calculator/trigonometry", test_trigonometry);
+        Test.add_func ("/calculator/exponents", test_exponents);
+        Test.add_func ("/calculator/input-base", test_input_base);
+        Test.add_func ("/calculator/output-base", test_output_base);
+        Test.add_func ("/calculator/scale", test_scale);
+        return Test.run ();
+    }
+
         // Tests taken from // https://github.com/elementary/calculator/
         // Some calculations are currently known to be unhandled in the plugin that are handled in the calculator app
         // These are asserted to fail here
         // In some cases the precision of the result expected is less.
+    static void test_operators () {
         assert_equal ("0+0", "0");
         assert_equal ("2+2", "4");
         assert_equal ("4.23 + 1.11", "5.34");
@@ -43,7 +60,9 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("2 + 2 * 2.2", "6.4");
         assert_equal ("(2 + 2) * 2.2", "8.8");
         assert_equal ("3.141592654*3.141592654", "9.869604403666763716"); // Full precision
+    }
 
+    static void test_formatting () {
         // Formatting
         assert_equal ("-.25^2", "0.0625"); //https://github.com/elementary/calculator/issues/153
         assert_equal ("-.25*.25", "-0.0625"); //https://github.com/elementary/calculator/issues/153
@@ -53,7 +72,9 @@ class Synapse.CalculatorPluginTest : Object {
         assert_throw ("1.1E2 - 1E1", "100");
         assert_equal ("25,123 - 234,2", "-209.077"); // Commas always treated as decimal point
         assert_throw ("25.000,123 - 234000,2", "-209.000077"); // Commas always treated as decimal point valid - so in
+    }
 
+    static void test_roots () {
         // Roots
         assert_throw ("3456^0.5", "0"); // 'bc' exponent must be integer
         assert_throw ("sqrt(-2)", "0"); // 'bc' cannot handle imaginary numbers
@@ -64,7 +85,9 @@ class Synapse.CalculatorPluginTest : Object {
         assert_throw ("sqrt(423) + (3.23 * 8.56) - 1E2", "-51.784236199"); // "1E2" not handled
         assert_equal ("sqrt(423) + (3.23 * 8.56) - 100", "-51.784236199");
         assert_equal ("sqrt(-1 + 423 + 1) + (3.23 * 8.56) - s(90 + 0.2)", "47.428606036");
+    }
 
+    static void test_modulos () {
         // Modulos and percentages
         assert_throw ("723 mod 5", "3"); // 'bc' does not handle 'mod'
         assert_throw ("2%", "0.02"); // 'bc' treats '%' as 'mod'
@@ -72,13 +95,17 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("scale=0;(2 + 2)% - 3", "1"); //equiv "4mod(-3)" for integers
         assert_throw ("10 + 5 - 10%", "14.9"); // https://github.com/elementary/calculator/issues/44
         assert_equal ("10 - 10/100 + 5", "14.9"); // https://github.com/elementary/calculator/issues/44
+    }
 
+    static void test_constants () {
         // Math constants
         assert_equal ("pi", "3.141592654"); // Constant name converted
         assert_equal ("pi - 2", "1.141592654");
         assert_equal ("(π)", "3.141592654"); // Constant name converted
         assert_throw ("e", "2.718281828");
+    }
 
+    static void test_trigonometry () {
         // Trigonometry
         assert_equal ("sin(pi / 2)", "1");
         assert_equal ("sin(-pi)", "0");
@@ -100,7 +127,9 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("atan(1)", "0.785398163");
         assert_equal ("tan(0)", "0");
         assert_equal ("tan(pi/4)", "1");
+    }
 
+    static void test_exponents () {
         //Exponents and logarithms
         assert_equal ("2^5", "32");
         assert_equal ("exp(ln(2.2))", "2.2"); //function names not recognised by `bc` made recognizable
@@ -109,7 +138,9 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("e(1)^5 / e(5)", "1"); // integer exponent only
         assert_equal ("log(100)", "2");
         assert_equal ("log(1000)", "3");
+    }
 
+    static void test_input_base () {
         //ibase
         assert_equal ("ibase=2;11111111", "255");
         assert_throw ("ibase=2;22", "1"); //digits out of range
@@ -117,7 +148,9 @@ class Synapse.CalculatorPluginTest : Object {
         assert_throw ("ibase=17;11", "1"); //base out of range
         assert_equal ("ibase=16;FFFF", "65535");
         assert_throw ("ibase=16;GGGG", "65535"); //chars out of range
+    }
 
+    static void test_output_base () {
         //obase
         // With output base != 10 output must be treated as string (not decimal)
         assert_equal ("255;obase=16", "FF", false);
@@ -125,7 +158,9 @@ class Synapse.CalculatorPluginTest : Object {
 
         //combined base
         assert_equal ("11111111;ibase=2;obase=16", "FF", false);
+    }
 
+    static void test_scale () {
         //scale
         assert_equal ("scale=0;pi", "0");
         assert_equal ("scale=3;pi", "3.140");
@@ -133,8 +168,6 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("scale=49;pi", "3.1415926535897932384626433832795028841971693993748");
         assert_throw ("scale=-3;pi", "1");
         assert_throw ("scale=50;pi", "1"); // We impose a limited scale of 50 digits
-
-        return 0;
     }
 
     static void assert_equal (string input, string result, bool expect_decimal = true) {
@@ -179,10 +212,10 @@ class Synapse.CalculatorPluginTest : Object {
                              expect_pass.to_string (),
                              pass.to_string ()
                         );
-                        assert (pass);
+                        assert_true (pass);
                     } catch (Error e) {
                         stderr.printf ("Error thrown: %s ", e.message);
-                        assert (!expect_pass);
+                        assert_false (expect_pass);
                     } finally {
                         stderr.printf ("Result returned = %s\n", output_s);
                         loop.quit ();

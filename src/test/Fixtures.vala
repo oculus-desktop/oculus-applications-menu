@@ -67,7 +67,7 @@ namespace Fixtures {
     public void spin_until (owned SourceFunc done) {
         var deadline = get_monotonic_time () + 30 * TimeSpan.SECOND;
         while (!done ()) {
-            assert (get_monotonic_time () < deadline);
+            assert_true (get_monotonic_time () < deadline);
             MainContext.default ().iteration (false);
             Thread.usleep (1000);
         }

@@ -17,9 +17,15 @@
 
 class Synapse.CalculatorPluginTest : Object {
     public static int main (string[] args) {
+        Test.init (ref args);
+        Test.add_func ("/converter/data", validate_data);
+        Test.add_func ("/converter/factors", test_factors);
+        Test.add_func ("/converter/rejected", test_rejected);
+        Test.add_func ("/converter/ambiguous", test_ambiguous);
+        return Test.run ();
+    }
 
-        validate_data ();
-
+    static void test_factors () {
         // 1st parameter is user input string, second result is expected conversion factor
         // For simplicity, we only test the conversion factor, not the accompanying description
         // Non-simple factors are taken from Google
@@ -41,14 +47,18 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("fortnight=>Day", 14);
         assert_equal ("fortnight=>Day", 14);
         assert_equal ("british gallon=>US liquid pint", 9.6076); // Translatable descriptions are case sensitive
+    }
 
+    static void test_rejected () {
         assert_throw ("1kg=>foot");
         assert_throw ("1kg=>xxx");
         assert_throw ("1kg/ =>g"); //Passes regex but no unit match
         assert_throw ("1..5kg=>g");
         assert_throw ("kg2=>g2");
         assert_throw ("kg=>g|gram");
+    }
 
+    static void test_ambiguous () {
         // Test how many results are expected from a (possibly) ambiguous conversion.
         assert_ambiguous ("gallon=>pint", 4); // Gallon and pint can each be either US or UK size.
         assert_ambiguous ("gal=>in3", 2); // Gallon can be either US or UK size.
@@ -57,8 +67,6 @@ class Synapse.CalculatorPluginTest : Object {
         assert_ambiguous ("hr=>m", 1); // 'm' could be meter but that would not be a valid conversion.
         assert_ambiguous ("mile=>in", 3); // mile could also be nautical or country mile
         assert_ambiguous ("ton=>ton", 9); // ton could be US, UK or metric
-
-        return 0;
     }
 
     static void validate_data () {
@@ -78,39 +86,34 @@ class Synapse.CalculatorPluginTest : Object {
                 valid = valid && !last_c.isdigit ();
             }
 
-            assert (valid);
+            assert_true (valid);
         }
     }
 
     static void assert_equal (string input, double result) {
-        run_conversion (input, result, true);
+        run_conversion (input, result);
     }
 
     static void assert_throw (string input) {
-        run_conversion (input, int.MIN, false);
+        var backend = ConverterPluginBackend.get_instance ();
+        stderr.printf ("\n%s = ", input);
+        assert_cmpint (backend.get_conversion_data (input).length, CompareOperator.EQ, 0);
     }
 
     static void assert_ambiguous (string input, int n_results) {
         var backend = ConverterPluginBackend.get_instance ();
         stderr.printf ("\n%s = ", input);
         var results = backend.get_conversion_data (input);
-        assert (results.length == n_results);
+        assert_cmpint (results.length, CompareOperator.EQ, n_results);
     }
 
-    static void run_conversion (string input, double result, bool expect_pass) requires (result > 0) {
+    static void run_conversion (string input, double result) {
         var backend = ConverterPluginBackend.get_instance ();
         stderr.printf ("\n%s = ", input);
         var results = backend.get_conversion_data (input);
-        if (results.length == 0) {
-            stderr.printf ("No result");
-            assert (!expect_pass);
-        } else {
-            var diff = (results[0].factor - result).abs () / result;
-            stderr.printf ("Result %f, expected %f Diff %g", results[0].factor, result, diff);
-            assert (
-                (expect_pass && diff <= 1E-05) ||
-                (!expect_pass && diff > 1E-05)
-            );
-        }
+        assert_cmpint (results.length, CompareOperator.GT, 0);
+        var diff = (results[0].factor - result).abs () / result;
+        stderr.printf ("Result %f, expected %f Diff %g", results[0].factor, result, diff);
+        assert_true (diff <= 1E-05);
     }
 }
