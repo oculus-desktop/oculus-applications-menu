@@ -233,15 +233,35 @@ namespace SearchTest {
 
     public void register () {
         synapse = new Slingshot.Backend.SynapseSearch ();
-        Test.add_func ("/search/apps", test_apps);
-        Test.add_func ("/search/commands", test_commands);
-        Test.add_func ("/search/web-and-software", test_web_and_software);
-        Test.add_func ("/search/bookmarks", test_bookmarks);
-        Test.add_func ("/search/windows", test_windows);
-        Test.add_func ("/search/files", test_files);
-        Test.add_func ("/search/settings-pages", test_settings_pages);
-        Test.add_func ("/search/settings-helper", test_settings_helper);
-        Test.add_func ("/search/sums", test_sums);
+        var suite = new TestSuite ("search");
+        suite.add (new TestCase (
+            "apps", Fixtures.case_up, (fixture) => test_apps (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "commands", Fixtures.case_up, (fixture) => test_commands (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "web-and-software", Fixtures.case_up, (fixture) => test_web_and_software (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "bookmarks", Fixtures.case_up, (fixture) => test_bookmarks (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "windows", Fixtures.case_up, (fixture) => test_windows (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "files", Fixtures.case_up, (fixture) => test_files (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "settings-pages", Fixtures.case_up, (fixture) => test_settings_pages (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "settings-helper", Fixtures.case_up, (fixture) => test_settings_helper (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "sums", Fixtures.case_up, (fixture) => test_sums (), Fixtures.case_down
+        ));
+        TestSuite.get_root ().add_suite ((owned) suite);
     }
 }
 

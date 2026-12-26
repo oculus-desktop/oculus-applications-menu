@@ -36,6 +36,17 @@ private void expect (Slingshot.Home.Layout layout, string expected) {
     }
 }
 
+// Each case that starts from the five apps gets a layout of its own
+private Slingshot.Home.Layout? arranged = null;
+
+private void layout_up (void* fixture) {
+    arranged = fresh ();
+}
+
+private void layout_down (void* fixture) {
+    arranged = null;
+}
+
 public static int main (string[] args) {
     Test.init (ref args);
 
@@ -48,8 +59,9 @@ public static int main (string[] args) {
         assert_false (layout.customized);
     });
 
-    Test.add_func ("/home-layout/move", () => {
-        var layout = fresh ();
+    var fresh_layout = new TestSuite ("home-layout-fresh");
+    fresh_layout.add (new TestCase ("move", layout_up, (fixture) => {
+        unowned var layout = arranged;
         assert_true (layout.move ("e", "b", false));
         expect (layout, "a e b c d");
         assert_true (layout.move ("a", "c", true));
@@ -58,27 +70,27 @@ public static int main (string[] args) {
         expect (layout, "b c a d e");
         assert_false (layout.move ("b", "b", true));
         assert_true (layout.customized);
-    });
+    }, layout_down));
 
-    Test.add_func ("/home-layout/new-apps-go-last", () => {
-        var layout = fresh ();
+    fresh_layout.add (new TestCase ("new-apps-go-last", layout_up, (fixture) => {
+        unowned var layout = arranged;
         layout.move ("e", "a", false);
         assert_true (layout.set_available ({ "aa", "a", "b", "c", "d", "e" }));
         expect (layout, "e a b c d aa");
-    });
+    }, layout_down));
 
-    Test.add_func ("/home-layout/missing-app-keeps-its-place", () => {
-        var layout = fresh ();
+    fresh_layout.add (new TestCase ("missing-app-keeps-its-place", layout_up, (fixture) => {
+        unowned var layout = arranged;
         layout.move ("d", "a", true);
         layout.set_available ({ "a", "b", "c", "e" });
         expect (layout, "a b c e");
         layout.move ("e", "a", false);
         layout.set_available (APPS);
         expect (layout, "e a d b c");
-    });
+    }, layout_down));
 
-    Test.add_func ("/home-layout/folders", () => {
-        var layout = fresh ();
+    fresh_layout.add (new TestCase ("folders", layout_up, (fixture) => {
+        unowned var layout = arranged;
         assert_true (layout.combine ("d", "c", "Games"));
         expect (layout, "a b Games(c d) e");
         assert_true (layout.combine ("a", "c", "ignored"));
@@ -99,24 +111,24 @@ public static int main (string[] args) {
         expect (layout, "d b c e Play(a)");
         assert_true (layout.move_out ("a"));
         expect (layout, "d b c e a");
-    });
+    }, layout_down));
 
-    Test.add_func ("/home-layout/dissolve", () => {
-        var layout = fresh ();
+    fresh_layout.add (new TestCase ("dissolve", layout_up, (fixture) => {
+        unowned var layout = arranged;
         layout.combine ("e", "b", "Tools");
         assert_true (layout.dissolve ("b"));
         expect (layout, "a b e c d");
-    });
+    }, layout_down));
 
-    Test.add_func ("/home-layout/combine-out-of-a-folder", () => {
-        var layout = fresh ();
+    fresh_layout.add (new TestCase ("combine-out-of-a-folder", layout_up, (fixture) => {
+        unowned var layout = arranged;
         layout.combine ("b", "a", "One");
         assert_true (layout.combine ("b", "c", "Two"));
         expect (layout, "One(a) Two(c b) d e");
-    });
+    }, layout_down));
 
-    Test.add_func ("/home-layout/saved-and-loaded", () => {
-        var layout = fresh ();
+    fresh_layout.add (new TestCase ("saved-and-loaded", layout_up, (fixture) => {
+        unowned var layout = arranged;
         layout.combine ("d", "b", "Games");
         layout.move ("e", "a", false);
 
@@ -129,7 +141,8 @@ public static int main (string[] args) {
         // Hand-edited settings with an app listed twice
         other.load (Variant.parse (new VariantType ("a(sas)"), "[('', ['a']), ('F', ['a', 'b'])]"));
         expect (other, "a F(b) c d e");
-    });
+    }, layout_down));
 
+    TestSuite.get_root ().add_suite ((owned) fresh_layout);
     return Test.run ();
 }

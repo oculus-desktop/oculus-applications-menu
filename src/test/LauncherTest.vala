@@ -69,7 +69,6 @@ namespace LauncherTest {
 
     void test_arrangement () {
         var settings = new Settings ("io.elementary.desktop.wingpanel.applications-menu");
-        settings.reset ("home-layout");
         settings.set_string ("home-sort", "custom");
         var arrangement = new Slingshot.Home.Arrangement (new Slingshot.Backend.AppSystem (), settings);
         assert_true (arrangement.editable);
@@ -105,7 +104,6 @@ namespace LauncherTest {
 
     void test_home_view () {
         var settings = new Settings ("io.elementary.desktop.wingpanel.applications-menu");
-        settings.reset ("home-layout");
         settings.set_string ("home-sort", "custom");
         var arrangement = new Slingshot.Home.Arrangement (new Slingshot.Backend.AppSystem (), settings);
         var view = new Slingshot.Home.HomeView (arrangement);
@@ -133,7 +131,6 @@ namespace LauncherTest {
 
         view.show_search = false;
         assert_false (search.can_target);
-        window.destroy ();
     }
 
     bool shows_containing (Gtk.Widget from, string text) {
@@ -160,7 +157,33 @@ namespace LauncherTest {
 
         view.search_entry.text = "12+30";
         spin_until (() => shows_containing (view, "42"));
-        window.destroy ();
+    }
+
+    // Each case starts with the settings as they come and nothing arranged, and leaves no window behind
+    private bool is_up = false;
+
+    void launcher_up (void* fixture) {
+        var settings = new Settings ("io.elementary.desktop.wingpanel.applications-menu");
+        foreach (unowned var key in settings.settings_schema.list_keys ()) {
+            settings.reset (key);
+        }
+        is_up = true;
+    }
+
+    void launcher_down (void* fixture) {
+        // GLib also calls this for a case that a filtered run leaves out, which was never set up
+        if (!is_up) {
+            return;
+        }
+        is_up = false;
+        var toplevels = Gtk.Window.get_toplevels ();
+        Gtk.Window[] open = {};
+        for (uint i = 0; i < toplevels.get_n_items (); i++) {
+            open += (Gtk.Window) toplevels.get_item (i);
+        }
+        foreach (unowned var window in open) {
+            window.destroy ();
+        }
     }
 
     public static int main (string[] args) {
@@ -182,18 +205,49 @@ namespace LauncherTest {
         app ("hidden.desktop", "Hidden", "Office;", "NoDisplay=true\n");
         app ("top.desktop", "Top", "System;", "Terminal=true\n");
 
+        // A session bus of the test's own, up before GTK: starting it forks, and it hides the display
+        var display = Environment.get_variable ("DISPLAY");
+        var wayland = Environment.get_variable ("WAYLAND_DISPLAY");
+        var runtime_dir = Environment.get_variable ("XDG_RUNTIME_DIR");
+        var bus = new TestDBus (TestDBusFlags.NONE);
+        bus.up ();
+        if (display != null) {
+            Environment.set_variable ("DISPLAY", display, true);
+        }
+        if (wayland != null) {
+            Environment.set_variable ("WAYLAND_DISPLAY", wayland, true);
+        }
+        if (runtime_dir != null) {
+            Environment.set_variable ("XDG_RUNTIME_DIR", runtime_dir, true);
+        }
+        // Stopping the bus at the end closes GLib's shared connections to it, which must not end the program. Held, as a
+        // connection made anew would be willing to again
+        DBusConnection shared_session;
+        try {
+            shared_session = Bus.get_sync (BusType.SESSION);
+            shared_session.exit_on_close = false;
+        } catch (IOError e) {
+            error ("%s", e.message);
+        }
+
         Test.init (ref args);
         // Criticals are not fatal here: the whole launcher runs, with most desktop services absent
         Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR);
         if (!Gtk.init_check ()) {
+            bus.stop ();
             return 77;
         }
         Granite.init ();
 
-        Test.add_func ("/app-system", test_app_system);
-        Test.add_func ("/arrangement", test_arrangement);
-        Test.add_func ("/home-view", test_home_view);
-        Test.add_func ("/launcher", test_launcher);
-        return Test.run ();
+        var suite = new TestSuite ("launcher");
+        suite.add (new TestCase ("app-system", launcher_up, (fixture) => test_app_system (), launcher_down));
+        suite.add (new TestCase ("arrangement", launcher_up, (fixture) => test_arrangement (), launcher_down));
+        suite.add (new TestCase ("home-view", launcher_up, (fixture) => test_home_view (), launcher_down));
+        suite.add (new TestCase ("launcher", launcher_up, (fixture) => test_launcher (), launcher_down));
+        TestSuite.get_root ().add_suite ((owned) suite);
+        var status = Test.run ();
+        // Not down (): GTK keeps a connection to the bus for as long as the program runs
+        bus.stop ();
+        return status;
     }
 }

@@ -157,7 +157,6 @@ namespace SystemTest {
         Fixtures.spin_until (() => Fixtures.ran ("store:appstream://org.test.paint"));
 
         menu.unparent ();
-        window.destroy ();
     }
 
     void test_commands () {
@@ -169,9 +168,19 @@ namespace SystemTest {
     }
 
     public void register () {
-        Test.add_func ("/system/actions", test_system_actions);
-        Test.add_func ("/system/graphics-card", test_graphics_card);
-        Test.add_func ("/system/context-menu", test_context_menu);
-        Test.add_func ("/system/commands", test_commands);
+        var suite = new TestSuite ("system");
+        suite.add (new TestCase (
+            "actions", Fixtures.case_up, (fixture) => test_system_actions (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "graphics-card", Fixtures.case_up, (fixture) => test_graphics_card (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "context-menu", Fixtures.case_up, (fixture) => test_context_menu (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "commands", Fixtures.case_up, (fixture) => test_commands (), Fixtures.case_down
+        ));
+        TestSuite.get_root ().add_suite ((owned) suite);
     }
 }

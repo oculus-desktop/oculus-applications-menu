@@ -7,7 +7,8 @@ namespace Fixtures {
     public string log_path;
     public string session_address;
     public string system_address;
-    Subprocess[] daemons;
+    TestDBus session_bus;
+    TestDBus system_bus;
 
     // What the fake services were asked to do, in order
     Mutex calls_mutex;
@@ -127,16 +128,11 @@ namespace Fixtures {
         }
     }
 
-    string start_bus () {
-        try {
-            var launcher = new SubprocessLauncher (SubprocessFlags.STDOUT_PIPE | SubprocessFlags.STDERR_SILENCE);
-            var daemon = launcher.spawn ("dbus-daemon", "--session", "--nofork", "--print-address");
-            daemons += daemon;
-            var output = new DataInputStream (daemon.get_stdout_pipe ());
-            return output.read_line ().strip ();
-        } catch (Error e) {
-            error (e.message);
-        }
+    TestDBus start_bus () {
+        var bus = new TestDBus (TestDBusFlags.NONE);
+        bus.add_service_dir (root + "/data/dbus-1/services");
+        bus.up ();
+        return bus;
     }
 
     const string SCHEMAS = """<schemalist>
@@ -213,8 +209,23 @@ namespace Fixtures {
              "[D-BUS Service]\nName=org.freedesktop.login1\nExec=/bin/false\n");
 
         compile_schemas ();
-        session_address = start_bus ();
-        system_address = start_bus ();
+        // Starting a bus hides the display, which GTK still needs
+        var display = Environment.get_variable ("DISPLAY");
+        var wayland = Environment.get_variable ("WAYLAND_DISPLAY");
+        var runtime_dir = Environment.get_variable ("XDG_RUNTIME_DIR");
+        system_bus = start_bus ();
+        system_address = system_bus.get_bus_address ();
+        session_bus = start_bus ();
+        session_address = session_bus.get_bus_address ();
+        if (display != null) {
+            Environment.set_variable ("DISPLAY", display, true);
+        }
+        if (wayland != null) {
+            Environment.set_variable ("WAYLAND_DISPLAY", wayland, true);
+        }
+        if (runtime_dir != null) {
+            Environment.set_variable ("XDG_RUNTIME_DIR", runtime_dir, true);
+        }
         Environment.set_variable ("DBUS_SESSION_BUS_ADDRESS", session_address, true);
         Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", system_address, true);
     }
@@ -226,8 +237,49 @@ namespace Fixtures {
     }
 
     public void tear_down () {
-        foreach (var daemon in daemons) {
-            daemon.force_exit ();
+        // Not down (): the launcher keeps connections to both for as long as the program runs
+        session_bus.stop ();
+        system_bus.stop ();
+    }
+
+    bool case_is_up = false;
+
+    /** Each case starts with nothing recorded, the settings as they come and the services willing. */
+    public void case_up (void* fixture) {
+        forget_calls ();
+        Fakes.logind.broken = false;
+        Fakes.logind.reboot_answer = "no";
+        reset_settings ();
+        case_is_up = true;
+    }
+
+    /** And leaves no window or setting of its own behind. */
+    public void case_down (void* fixture) {
+        // GLib also calls this for a case that a filtered run leaves out, which was never set up
+        if (!case_is_up) {
+            return;
+        }
+        case_is_up = false;
+        var toplevels = Gtk.Window.get_toplevels ();
+        Gtk.Window[] open = {};
+        for (uint i = 0; i < toplevels.get_n_items (); i++) {
+            open += (Gtk.Window) toplevels.get_item (i);
+        }
+        foreach (unowned var window in open) {
+            window.destroy ();
+        }
+        reset_settings ();
+    }
+
+    void reset_settings () {
+        foreach (unowned var id in new string[] {
+            "io.elementary.desktop.wingpanel.applications-menu", "io.elementary.settings-daemon.graphics",
+            "io.elementary.desktop.wm.keybindings", "io.elementary.desktop.wm.behavior"
+        }) {
+            var settings = new Settings (id);
+            foreach (unowned var key in settings.settings_schema.list_keys ()) {
+                settings.reset (key);
+            }
         }
     }
 

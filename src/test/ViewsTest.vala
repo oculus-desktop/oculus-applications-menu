@@ -147,8 +147,6 @@ namespace ViewsTest {
         assert_cmpstr (view.search_entry.text, CompareOperator.EQ, "");
         Fixtures.spin_until (() => view.stack.visible_child_name == "normal");
         assert_true (Fixtures.press (view.search_entry, Gdk.Key.Down));
-
-        window.destroy ();
     }
 
     void send_count (DBusConnection sender, int64 count) {
@@ -196,7 +194,6 @@ namespace ViewsTest {
         sender.close.begin ();
         Fixtures.spin_until (() => badge (chess) == "");
         Slingshot.Unity.get_default ().remove_client (view);
-        window.destroy ();
     }
 
     void test_visibility_service () {
@@ -222,7 +219,6 @@ namespace ViewsTest {
         Fixtures.spin_until (() => heard[heard.size - 1]);
 
         listener.signal_unsubscribe (subscription);
-        window.destroy ();
     }
 
     void test_indicator () {
@@ -256,7 +252,6 @@ namespace ViewsTest {
         indicator.opened ();
         assert_cmpstr (view.search_entry.text, CompareOperator.EQ, "");
         indicator.closed ();
-        window.destroy ();
     }
 
     Gtk.Widget[] home_tiles (Gtk.Widget view) {
@@ -288,7 +283,6 @@ namespace ViewsTest {
 
     void test_home_screen () {
         var settings = new Settings (SCHEMA);
-        settings.reset ("home-layout");
         settings.set_string ("home-sort", "custom");
         var arrangement = new Slingshot.Home.Arrangement (new Slingshot.Backend.AppSystem (), settings);
         var view = new Slingshot.Home.HomeView (arrangement);
@@ -404,17 +398,26 @@ namespace ViewsTest {
         Fixtures.spin_until (() => Fixtures.shows (results, "Writer"));
         search.activate ();
         Fixtures.spin_until (() => Fixtures.called ("focus 11") && search.text == "");
-
-        window.destroy ();
-        settings.reset ("home-layout");
     }
 
     public void register () {
-        Test.add_func ("/views/keyboard", test_keyboard);
-        Test.add_func ("/views/badges", test_badges);
-        Test.add_func ("/views/visibility-service", test_visibility_service);
-        Test.add_func ("/views/indicator", test_indicator);
-        Test.add_func ("/views/home-screen", test_home_screen);
+        var suite = new TestSuite ("views");
+        suite.add (new TestCase (
+            "keyboard", Fixtures.case_up, (fixture) => test_keyboard (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "badges", Fixtures.case_up, (fixture) => test_badges (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "visibility-service", Fixtures.case_up, (fixture) => test_visibility_service (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "indicator", Fixtures.case_up, (fixture) => test_indicator (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "home-screen", Fixtures.case_up, (fixture) => test_home_screen (), Fixtures.case_down
+        ));
+        TestSuite.get_root ().add_suite ((owned) suite);
     }
 }
 
@@ -423,6 +426,18 @@ public static int main (string[] args) {
         return 77;
     }
     Fixtures.set_up ();
+    // Stopping the bus at the end closes GLib's shared connections to it, which must not end the program. Held, as a
+    // connection made anew would be willing to again
+    DBusConnection shared_session;
+    DBusConnection shared_system;
+    try {
+        shared_session = Bus.get_sync (BusType.SESSION);
+        shared_session.exit_on_close = false;
+        shared_system = Bus.get_sync (BusType.SYSTEM);
+        shared_system.exit_on_close = false;
+    } catch (IOError e) {
+        error ("%s", e.message);
+    }
     Test.init (ref args);
     // Criticals are not fatal here: the whole launcher runs, with some desktop services absent
     Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR);
