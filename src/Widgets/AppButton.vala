@@ -72,7 +72,9 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
 
         child = box;
 
-        app.launched.connect (() => app_launched ());
+        /* Methods, not closures: the app outlives its buttons and would keep every one of them, and a closure
+         * holding the button's own controllers ties the two together for good */
+        app.launched.connect (on_app_launched);
 
         this.clicked.connect (launch_app);
 
@@ -80,38 +82,10 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
             button = 0,
             exclusive = true
         };
-        click_controller.pressed.connect ((n_press, x, y) => {
-            var sequence = click_controller.get_current_sequence ();
-            var event = click_controller.get_last_event (sequence);
-
-            if (event.triggers_context_menu ()) {
-                var context_menu = open_context_menu ();
-                context_menu.halign = START;
-
-                Utils.menu_popup_at_pointer (context_menu, x, y);
-
-                click_controller.set_state (CLAIMED);
-                click_controller.reset ();
-            }
-        });
+        click_controller.pressed.connect (on_pressed);
 
         var menu_key_controller = new Gtk.EventControllerKey ();
-        menu_key_controller.key_released.connect ((keyval, keycode, state) => {
-            var mods = state & Gtk.accelerator_get_default_mod_mask ();
-            switch (keyval) {
-                case Gdk.Key.F10:
-                    if (mods == Gdk.ModifierType.SHIFT_MASK) {
-                        Utils.menu_popup_on_keypress (open_context_menu ());
-                    }
-                    break;
-                case Gdk.Key.Menu:
-                case Gdk.Key.MenuKB:
-                    Utils.menu_popup_on_keypress (open_context_menu ());
-                    break;
-                default:
-                    return;
-            }
-        });
+        menu_key_controller.key_released.connect (on_key_released);
 
         drag_source = new Gtk.DragSource () {
             actions = COPY,
@@ -119,11 +93,7 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
         };
         drag_source.drag_begin.connect (on_drag_begin);
         // Closing the menu takes the icon off screen, which would end the drag, so wait until it is over
-        drag_source.drag_end.connect (() => {
-            if (dismiss_on_drag) {
-                app_launched ();
-            }
-        });
+        drag_source.drag_end.connect (on_drag_end);
 
         add_controller (click_controller);
         add_controller (menu_key_controller);
@@ -147,6 +117,48 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
         drag_source.content = new Gdk.ContentProvider.union (content);
     }
 
+    private void on_app_launched () {
+        app_launched ();
+    }
+
+    private void on_pressed (Gtk.GestureClick click_controller, int n_press, double x, double y) {
+        var sequence = click_controller.get_current_sequence ();
+        var event = click_controller.get_last_event (sequence);
+
+        if (event.triggers_context_menu ()) {
+            var context_menu = open_context_menu ();
+            context_menu.halign = START;
+
+            Utils.menu_popup_at_pointer (context_menu, x, y);
+
+            click_controller.set_state (CLAIMED);
+            click_controller.reset ();
+        }
+    }
+
+    private void on_key_released (uint keyval, uint keycode, Gdk.ModifierType state) {
+        var mods = state & Gtk.accelerator_get_default_mod_mask ();
+        switch (keyval) {
+            case Gdk.Key.F10:
+                if (mods == Gdk.ModifierType.SHIFT_MASK) {
+                    Utils.menu_popup_on_keypress (open_context_menu ());
+                }
+                break;
+            case Gdk.Key.Menu:
+            case Gdk.Key.MenuKB:
+                Utils.menu_popup_on_keypress (open_context_menu ());
+                break;
+            default:
+                return;
+        }
+    }
+
+    private void on_drag_end () {
+        if (dismiss_on_drag) {
+            app_launched ();
+        }
+    }
+
     private string launcher_uri () {
         return File.new_for_path (app.desktop_path).get_uri ();
     }
@@ -165,10 +177,7 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
     private Gtk.PopoverMenu open_context_menu () {
         var menu = app.get_context_menu (this, extra_menu);
         // Icons are redrawn when rearranged, so don't leave menus behind on them
-        menu.closed.connect (() => Idle.add (() => {
-            menu.unparent ();
-            return Source.REMOVE;
-        }));
+        menu.closed.connect (Utils.unparent_once_closed);
         return menu;
     }
 

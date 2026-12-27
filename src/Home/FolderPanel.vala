@@ -185,8 +185,10 @@ public class Slingshot.Home.FolderPanel : Gtk.Box {
             return false;
         });
 
+        // Not the button itself: its drop target keeps this closure
+        unowned var own = button;
         DragItem.add_target (button, (item, x, out zone) => {
-            zone = DragItem.zone_for (button, x, false);
+            zone = DragItem.zone_for (own, x, false);
             return item.from_folder && item.id != id;
         }, (item, zone) => arrangement.move_in_folder (item.id, id, zone == AFTER));
 

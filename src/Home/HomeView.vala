@@ -301,9 +301,12 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             ((Widgets.AppButton) tile).set_drag_item (new DragItem (id, false));
         }
 
+        // What the tile's own handlers use of it, without keeping it alive: they are the tile's to keep
+        unowned var own = tile;
+
         DragItem.add_target (tile, (item, x, out zone) => {
             // Folders don't go inside folders
-            zone = DragItem.zone_for (tile, x, !item.is_folder);
+            zone = DragItem.zone_for (own, x, !item.is_folder);
             if (item.id == id) {
                 return false;
             }
@@ -327,7 +330,7 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
                 return Gdk.EVENT_PROPAGATE;
             }
 
-            var forward = tile.get_direction () == RTL ? -1 : 1;
+            var forward = own.get_direction () == RTL ? -1 : 1;
             switch (keyval) {
                 case Gdk.Key.Left:
                     move_by (id, -forward);
@@ -366,27 +369,11 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
         actions.add_action (remove);
         tile.insert_action_group ("tile", actions);
 
-        var model = new Menu ();
-        model.append (_("Open"), "tile.open");
-        model.append (_("Rename Folder…"), "tile.rename");
-        model.append (_("Remove Folder"), "tile.remove");
-
         var click = new Gtk.GestureClick () {
             button = Gdk.BUTTON_SECONDARY
         };
-        click.pressed.connect ((n_press, x, y) => {
-            var menu = new Gtk.PopoverMenu.from_model (model) {
-                has_arrow = false,
-                halign = START
-            };
-            menu.set_parent (tile);
-            menu.closed.connect (() => Idle.add (() => {
-                menu.unparent ();
-                return Source.REMOVE;
-            }));
-            Utils.menu_popup_at_pointer (menu, x, y);
-            click.set_state (CLAIMED);
-        });
+        // A method: a closure here would share the tile with the actions above, and the tile holds those
+        click.pressed.connect (on_folder_menu);
         tile.add_controller (click);
 
         var source = new Gtk.DragSource () {
@@ -400,6 +387,22 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             );
         });
         tile.add_controller (source);
+    }
+
+    private void on_folder_menu (Gtk.GestureClick click, int n_press, double x, double y) {
+        var model = new Menu ();
+        model.append (_("Open"), "tile.open");
+        model.append (_("Rename Folder…"), "tile.rename");
+        model.append (_("Remove Folder"), "tile.remove");
+
+        var menu = new Gtk.PopoverMenu.from_model (model) {
+            has_arrow = false,
+            halign = START
+        };
+        menu.set_parent (click.widget);
+        menu.closed.connect (Utils.unparent_once_closed);
+        Utils.menu_popup_at_pointer (menu, x, y);
+        click.set_state (CLAIMED);
     }
 
     private void open_folder (string id) {
@@ -500,7 +503,7 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             matches = yield synapse.search (text);
         }
 
-        if (text == search_entry.text) {
+        if (matches != null && text == search_entry.text) {
             search_view.set_results (matches, text);
         }
     }

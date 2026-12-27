@@ -38,6 +38,7 @@ namespace ViewsTest {
 
         // Gala's open windows sit above the apps, and choosing one jumps to it
         var open = first (view, typeof (Slingshot.Widgets.OpenWindows));
+        Fixtures.spin_until (() => Fixtures.find (open, typeof (Gtk.Button)).length == 3);
         var windows = Fixtures.find (open, typeof (Gtk.Button));
         assert_cmpint (windows.length, CompareOperator.EQ, 3);
         assert_true (Fixtures.shows (windows[0], "Quarterly report"));
@@ -352,12 +353,16 @@ namespace ViewsTest {
         arrangement.combine ("chess.desktop", "writer.desktop");
         Fixtures.spin_until (() => Fixtures.find (view, typeof (Slingshot.Home.FolderButton)).length == 1);
         folder = (Gtk.Button) first (view, typeof (Slingshot.Home.FolderButton));
+        var tile_freed = false;
+        folder.weak_ref (() => tile_freed = true);
         folder.activate_action_variant ("tile.open", null);
         assert_true (panel.visible);
         assert_true (Fixtures.press (view, Gdk.Key.Escape));
         assert_false (panel.visible);
         folder.activate_action_variant ("tile.remove", null);
         assert_cmpint (ids (arrangement).length, CompareOperator.EQ, page.length);
+        folder = null;
+        Fixtures.spin_until (() => tile_freed);
 
         // Pages, and the empty space after the last icon
         var grid = (Slingshot.Widgets.Grid) first (view, typeof (Slingshot.Widgets.Grid));
@@ -400,8 +405,21 @@ namespace ViewsTest {
         Fixtures.spin_until (() => Fixtures.called ("focus 11") && search.text == "");
     }
 
+    // A button that is dropped is freed, although the app it shows lives on
+    void test_freed () {
+        var app = new Slingshot.Backend.App (new DesktopAppInfo ("paint.desktop"));
+        var freed = false;
+        var button = new Slingshot.Widgets.AppButton (app);
+        button.weak_ref (() => freed = true);
+        button = null;
+        assert_true (freed);
+    }
+
     public void register () {
         var suite = new TestSuite ("views");
+        suite.add (new TestCase (
+            "freed", Fixtures.case_up, (fixture) => test_freed (), Fixtures.case_down
+        ));
         suite.add (new TestCase (
             "keyboard", Fixtures.case_up, (fixture) => test_keyboard (), Fixtures.case_down
         ));

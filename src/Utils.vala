@@ -41,6 +41,15 @@ namespace Slingshot.Utils {
         popover.popup ();
     }
 
+    /* For a popover's "closed": a closure holding the popover would keep it for good */
+    public void unparent_once_closed (Gtk.Popover popover) {
+        // Later: the item that closed it still has to run its action
+        Idle.add (() => {
+            popover.unparent ();
+            return Source.REMOVE;
+        });
+    }
+
     public void menu_popup_at_pointer (Gtk.Popover popover, double x, double y) {
         var rect = Gdk.Rectangle () {
             x = (int) x,

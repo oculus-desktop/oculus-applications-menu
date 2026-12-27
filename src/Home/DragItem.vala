@@ -33,23 +33,27 @@ public class Slingshot.Home.DragItem : Object {
             preload = true
         };
 
+        // The closures belong to the tile through its target: holding either would keep both for good
+        unowned var own = tile;
+        unowned var own_target = target;
+
         Zone zone = INTO;
         bool accepted = false;
 
-        target.motion.connect ((x, y) => {
-            clear_zone (tile);
-            unowned var value = target.get_value ();
+        own_target.motion.connect ((x, y) => {
+            clear_zone (own);
+            unowned var value = own_target.get_value ();
             accepted = value != null && zone_at ((DragItem) value.get_object (), x, out zone);
             if (!accepted) {
                 return 0;
             }
 
-            tile.add_css_class (ZONE_CLASSES[zone]);
+            own.add_css_class (ZONE_CLASSES[zone]);
             return Gdk.DragAction.COPY;
         });
-        target.leave.connect (() => clear_zone (tile));
-        target.drop.connect ((value, x, y) => {
-            clear_zone (tile);
+        own_target.leave.connect (() => clear_zone (own));
+        own_target.drop.connect ((value, x, y) => {
+            clear_zone (own);
             var item = (DragItem) value.get_object ();
             if (!zone_at (item, x, out zone)) {
                 return false;
