@@ -16,8 +16,14 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
     /** Whether the row is showing. */
     public bool reveal_child {
         get { return revealer.reveal_child; }
-        set { revealer.reveal_child = value; }
+        set {
+            wanted = value;
+            revealer.reveal_child = value;
+        }
     }
+
+    /* Whether the row is to be seen once Gala has answered */
+    private bool wanted = true;
 
     private Gtk.Revealer revealer;
     private Gtk.Box box;
@@ -47,17 +53,20 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
 
     /** Asks Gala which windows are open and rebuilds the row. */
     public void refresh () {
+        wanted = true;
+        update.begin ();
+    }
+
+    private async void update () {
         Synapse.GalaWindow[] windows;
         int active_workspace = -1;
         try {
-            Synapse.GalaDesktopIntegration gala = Bus.get_proxy_sync (
-                BusType.SESSION, Synapse.GalaDesktopIntegration.UNIQUE_NAME, Synapse.GalaDesktopIntegration.OBJECT_PATH
-            );
-            windows = gala.get_windows ();
-            active_workspace = gala.get_active_workspace ();
+            var gala = yield Synapse.WindowsPlugin.gala ();
+            windows = yield gala.get_windows ();
+            active_workspace = yield gala.get_active_workspace ();
         } catch (Error e) {
             debug ("No window list from Gala: %s", e.message);
-            reveal_child = false;
+            revealer.reveal_child = false;
             return;
         }
 
@@ -122,20 +131,19 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
             shown++;
         }
 
-        reveal_child = shown > 0;
+        revealer.reveal_child = wanted && shown > 0;
     }
 
     /** Shows the row again, after a search, if there is anything in it. */
     public void show_if_any () {
-        reveal_child = box.get_first_child () != null;
+        wanted = true;
+        revealer.reveal_child = box.get_first_child () != null;
     }
 
     private async void focus (uint64 uid) {
         try {
-            Synapse.GalaDesktopIntegration gala = Bus.get_proxy_sync (
-                BusType.SESSION, Synapse.GalaDesktopIntegration.UNIQUE_NAME, Synapse.GalaDesktopIntegration.OBJECT_PATH
-            );
-            gala.focus_window (uid);
+            var gala = yield Synapse.WindowsPlugin.gala ();
+            yield gala.focus_window (uid);
         } catch (Error e) {
             warning ("Couldn't focus window: %s", e.message);
         }

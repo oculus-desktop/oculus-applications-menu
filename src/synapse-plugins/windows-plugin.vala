@@ -14,9 +14,9 @@ namespace Synapse {
         public const string UNIQUE_NAME = "com.oculusdesktop.gala.DesktopIntegration";
         public const string OBJECT_PATH = "/com/oculusdesktop/gala/DesktopIntegration";
 
-        public abstract GalaWindow[] get_windows () throws GLib.Error;
-        public abstract int get_active_workspace () throws GLib.Error;
-        public abstract void focus_window (uint64 uid) throws GLib.Error;
+        public abstract async GalaWindow[] get_windows () throws GLib.Error;
+        public abstract async int get_active_workspace () throws GLib.Error;
+        public abstract async void focus_window (uint64 uid) throws GLib.Error;
     }
 
     /**
@@ -26,6 +26,19 @@ namespace Synapse {
      */
     public class WindowsPlugin : Object, Activatable, ItemProvider {
         public bool enabled { get; set; default = true; }
+
+        private static GalaDesktopIntegration? gala_proxy = null;
+
+        /* One for everything that asks, made without holding up the panel: it follows Gala through restarts */
+        public static async GalaDesktopIntegration gala () throws GLib.Error {
+            if (gala_proxy == null || ((DBusProxy) gala_proxy).g_connection.is_closed ()) {
+                gala_proxy = yield Bus.get_proxy (
+                    BusType.SESSION, GalaDesktopIntegration.UNIQUE_NAME, GalaDesktopIntegration.OBJECT_PATH
+                );
+            }
+
+            return gala_proxy;
+        }
 
         public void activate () { }
 
@@ -51,10 +64,8 @@ namespace Synapse {
 
             private async void focus () {
                 try {
-                    GalaDesktopIntegration gala = Bus.get_proxy_sync (
-                        BusType.SESSION, GalaDesktopIntegration.UNIQUE_NAME, GalaDesktopIntegration.OBJECT_PATH
-                    );
-                    gala.focus_window (uid);
+                    var proxy = yield gala ();
+                    yield proxy.focus_window (uid);
                 } catch (Error e) {
                     warning ("Couldn't focus window: %s", e.message);
                 }
@@ -83,11 +94,9 @@ namespace Synapse {
             GalaWindow[] windows;
             int active_workspace = -1;
             try {
-                GalaDesktopIntegration gala = Bus.get_proxy_sync (
-                    BusType.SESSION, GalaDesktopIntegration.UNIQUE_NAME, GalaDesktopIntegration.OBJECT_PATH
-                );
-                windows = gala.get_windows ();
-                active_workspace = gala.get_active_workspace ();
+                var proxy = yield gala ();
+                windows = yield proxy.get_windows ();
+                active_workspace = yield proxy.get_active_workspace ();
             } catch (Error e) {
                 debug ("No window list from Gala: %s", e.message);
                 return null;
