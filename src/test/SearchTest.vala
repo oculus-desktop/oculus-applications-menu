@@ -231,11 +231,32 @@ namespace SearchTest {
         assert_cmpstr (copied (), CompareOperator.EQ, "1000");
     }
 
+    // Only the last of two searches in a row answers
+    void test_superseded () {
+        Gee.List<Synapse.Match>? first = null;
+        Gee.List<Synapse.Match>? second = null;
+        int done = 0;
+        synapse.search.begin ("pai", null, (obj, res) => {
+            first = synapse.search.end (res);
+            done++;
+        });
+        synapse.search.begin ("chess", null, (obj, res) => {
+            second = synapse.search.end (res);
+            done++;
+        });
+        Fixtures.spin_until (() => done == 2);
+        assert_null (first);
+        assert_nonnull (second);
+    }
+
     public void register () {
         synapse = new Slingshot.Backend.SynapseSearch ();
         var suite = new TestSuite ("search");
         suite.add (new TestCase (
             "apps", Fixtures.case_up, (fixture) => test_apps (), Fixtures.case_down
+        ));
+        suite.add (new TestCase (
+            "superseded", Fixtures.case_up, (fixture) => test_superseded (), Fixtures.case_down
         ));
         suite.add (new TestCase (
             "commands", Fixtures.case_up, (fixture) => test_commands (), Fixtures.case_down

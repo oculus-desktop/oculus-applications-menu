@@ -53,8 +53,13 @@ namespace Slingshot.Backend {
 
         public async Gee.List<Synapse.Match>? search (string text, Synapse.SearchProvider? provider = null) {
 
-            if (current_search != null)
+            // What the last keystroke asked for is of no more use, to anyone
+            if (current_search != null) {
                 current_search.cancel ();
+            }
+
+            var cancellable = new Cancellable ();
+            current_search = cancellable;
 
             if (provider == null)
                 provider = sink;
@@ -62,8 +67,13 @@ namespace Slingshot.Backend {
             var results = new Synapse.ResultSet ();
 
             try {
-                return yield provider.search (text, Synapse.QueryFlags.ALL, results, current_search);
-            } catch (Error e) { warning (e.message); }
+                var matches = yield provider.search (text, Synapse.QueryFlags.ALL, results, cancellable);
+                return cancellable.is_cancelled () ? null : matches;
+            } catch (Synapse.SearchError.SEARCH_CANCELLED e) {
+                debug ("Search for a text since changed");
+            } catch (Error e) {
+                warning (e.message);
+            }
 
             return null;
         }

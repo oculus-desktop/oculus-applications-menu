@@ -342,7 +342,10 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
         }
 
         Idle.add (() => {
-            search_view.set_results (matches, text);
+            // None when a later search took over
+            if (matches != null && text == search_entry.text) {
+                search_view.set_results (matches, text);
+            }
             return false;
         });
     }
