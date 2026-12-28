@@ -26,20 +26,20 @@ public class Slingshot.Widgets.Switcher : Gtk.Box {
     }
 
     private void update_pages () {
-        while (get_first_child () != null) {
-            remove (get_first_child ());
+        var wanted = (int) _carousel.n_pages;
+        var dots = 0;
+        for (var child = get_first_child (); child != null; child = child.get_next_sibling ()) {
+            dots++;
         }
 
-        if (_carousel.n_pages == 1) {
-            hide ();
-            return;
-        } else {
-            show ();
+        for (; dots < wanted; dots++) {
+            append (new PageChecker (_carousel, dots));
         }
 
-        for (int i = 0; i < _carousel.get_n_pages (); i++) {
-            var button = new PageChecker (_carousel, i);
-            append (button);
+        for (; dots > wanted; dots--) {
+            remove (get_last_child ());
         }
+
+        visible = wanted != 1;
     }
 }

@@ -39,8 +39,8 @@ namespace Synapse {
         public const string UNIQUE_NAME = "org.freedesktop.ConsoleKit";
         public const string OBJECT_PATH = "/org/freedesktop/ConsoleKit/Manager";
 
-        public abstract void restart () throws GLib.Error;
-        public abstract void stop () throws GLib.Error;
+        public abstract async void restart () throws GLib.Error;
+        public abstract async void stop () throws GLib.Error;
         public abstract async bool can_restart () throws GLib.Error;
         public abstract async bool can_stop () throws GLib.Error;
     }
@@ -50,8 +50,8 @@ namespace Synapse {
         public const string UNIQUE_NAME = "org.freedesktop.ScreenSaver";
         public const string OBJECT_PATH = "/org/freedesktop/ScreenSaver";
 
-        public abstract void lock () throws GLib.Error;
-        public abstract bool get_active () throws GLib.Error;
+        public abstract async void lock () throws GLib.Error;
+        public abstract async bool get_active () throws GLib.Error;
     }
 
     [DBus (name = "org.freedesktop.login1.User")]
@@ -59,7 +59,7 @@ namespace Synapse {
         public const string UNIQUE_NAME = "org.freedesktop.login1";
         public const string OBJECT_PATH = "/org/freedesktop/login1/user/self";
 
-        public abstract void terminate () throws GLib.Error;
+        public abstract async void terminate () throws GLib.Error;
     }
 
     [DBus (name = "org.freedesktop.login1.Manager")]
@@ -67,14 +67,14 @@ namespace Synapse {
         public const string UNIQUE_NAME = "org.freedesktop.login1";
         public const string OBJECT_PATH = "/org/freedesktop/login1";
 
-        public abstract void reboot (bool interactive) throws GLib.Error;
-        public abstract void suspend (bool interactive) throws GLib.Error;
-        public abstract void hibernate (bool interactive) throws GLib.Error;
-        public abstract void power_off (bool interactive) throws GLib.Error;
-        public abstract string can_suspend () throws GLib.Error;
-        public abstract string can_hibernate () throws GLib.Error;
-        public abstract string can_reboot () throws GLib.Error;
-        public abstract string can_power_off () throws GLib.Error;
+        public abstract async void reboot (bool interactive) throws GLib.Error;
+        public abstract async void suspend (bool interactive) throws GLib.Error;
+        public abstract async void hibernate (bool interactive) throws GLib.Error;
+        public abstract async void power_off (bool interactive) throws GLib.Error;
+        public abstract async string can_suspend () throws GLib.Error;
+        public abstract async string can_hibernate () throws GLib.Error;
+        public abstract async string can_reboot () throws GLib.Error;
+        public abstract async string can_power_off () throws GLib.Error;
     }
 
     public class SystemManagementPlugin : Object, Activatable, ItemProvider {
@@ -120,13 +120,13 @@ namespace Synapse {
 
             private async void do_lock () {
                 try {
-                    LockObject dbus_interface = Bus.get_proxy_sync (
+                    LockObject dbus_interface = yield Bus.get_proxy (
                         BusType.SESSION,
                         LockObject.UNIQUE_NAME,
                         LockObject.OBJECT_PATH
                     );
 
-                    dbus_interface.lock ();
+                    yield dbus_interface.lock ();
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
@@ -153,13 +153,13 @@ namespace Synapse {
 
             private async void do_log_out () {
                 try {
-                    LogOutObject dbus_interface = Bus.get_proxy_sync (
+                    LogOutObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         LogOutObject.UNIQUE_NAME,
                         LogOutObject.OBJECT_PATH
                     );
 
-                    dbus_interface.terminate ();
+                    yield dbus_interface.terminate ();
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
@@ -186,13 +186,13 @@ namespace Synapse {
 
             private async void check_allowed () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    allowed = (dbus_interface.can_suspend () == "yes");
+                    allowed = ((yield dbus_interface.can_suspend ()) == "yes");
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
@@ -200,7 +200,7 @@ namespace Synapse {
                 }
 
                 try {
-                    UPowerObject dbus_interface = Bus.get_proxy_sync (
+                    UPowerObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         UPowerObject.UNIQUE_NAME,
                         UPowerObject.OBJECT_PATH
@@ -221,20 +221,20 @@ namespace Synapse {
 
             private async void do_suspend () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    dbus_interface.suspend (true);
+                    yield dbus_interface.suspend (true);
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
 
                 try {
-                    UPowerObject dbus_interface = Bus.get_proxy_sync (
+                    UPowerObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         UPowerObject.UNIQUE_NAME,
                         UPowerObject.OBJECT_PATH
@@ -275,13 +275,13 @@ namespace Synapse {
 
             private async void check_allowed () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    allowed = (dbus_interface.can_hibernate () == "yes");
+                    allowed = ((yield dbus_interface.can_hibernate ()) == "yes");
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
@@ -289,7 +289,7 @@ namespace Synapse {
                 }
 
                 try {
-                    UPowerObject dbus_interface = Bus.get_proxy_sync (
+                    UPowerObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         UPowerObject.UNIQUE_NAME,
                         UPowerObject.OBJECT_PATH
@@ -310,20 +310,20 @@ namespace Synapse {
 
             private async void do_hibernate () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    dbus_interface.hibernate (true);
+                    yield dbus_interface.hibernate (true);
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
 
                 try {
-                    UPowerObject dbus_interface = Bus.get_proxy_sync (
+                    UPowerObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         UPowerObject.UNIQUE_NAME,
                         UPowerObject.OBJECT_PATH
@@ -337,7 +337,7 @@ namespace Synapse {
                     // wait 2 seconds
                     Timeout.add (2000, do_hibernate.callback);
                     yield;
-                    dbus_interface.hibernate.begin ();
+                    yield dbus_interface.hibernate ();
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
@@ -363,13 +363,13 @@ namespace Synapse {
 
             private async void check_allowed () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    allowed = (dbus_interface.can_power_off () == "yes");
+                    allowed = ((yield dbus_interface.can_power_off ()) == "yes");
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
@@ -377,7 +377,7 @@ namespace Synapse {
                 }
 
                 try {
-                    ConsoleKitObject dbus_interface = Bus.get_proxy_sync (
+                    ConsoleKitObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         ConsoleKitObject.UNIQUE_NAME,
                         ConsoleKitObject.OBJECT_PATH
@@ -397,27 +397,31 @@ namespace Synapse {
             }
 
             public override void do_action () {
+                act.begin ();
+            }
+
+            private async void act () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    dbus_interface.power_off (true);
+                    yield dbus_interface.power_off (true);
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
 
                 try {
-                    ConsoleKitObject dbus_interface = Bus.get_proxy_sync (
+                    ConsoleKitObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         ConsoleKitObject.UNIQUE_NAME,
                         ConsoleKitObject.OBJECT_PATH
                     );
 
-                    dbus_interface.stop ();
+                    yield dbus_interface.stop ();
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
@@ -439,13 +443,13 @@ namespace Synapse {
 
             private async void check_allowed () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    allowed = (dbus_interface.can_reboot () == "yes");
+                    allowed = ((yield dbus_interface.can_reboot ()) == "yes");
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
@@ -453,7 +457,7 @@ namespace Synapse {
                 }
 
                 try {
-                    ConsoleKitObject dbus_interface = Bus.get_proxy_sync (
+                    ConsoleKitObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         ConsoleKitObject.UNIQUE_NAME,
                         ConsoleKitObject.OBJECT_PATH
@@ -473,27 +477,31 @@ namespace Synapse {
             }
 
             public override void do_action () {
+                act.begin ();
+            }
+
+            private async void act () {
                 try {
-                    SystemdObject dbus_interface = Bus.get_proxy_sync (
+                    SystemdObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         SystemdObject.UNIQUE_NAME,
                         SystemdObject.OBJECT_PATH
                     );
 
-                    dbus_interface.reboot (true);
+                    yield dbus_interface.reboot (true);
                     return;
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
 
                 try {
-                    ConsoleKitObject dbus_interface = Bus.get_proxy_sync (
+                    ConsoleKitObject dbus_interface = yield Bus.get_proxy (
                         BusType.SYSTEM,
                         ConsoleKitObject.UNIQUE_NAME,
                         ConsoleKitObject.OBJECT_PATH
                     );
 
-                    dbus_interface.restart ();
+                    yield dbus_interface.restart ();
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
                 }
@@ -528,7 +536,7 @@ namespace Synapse {
 
             private async void upgrade () {
                 running = true;
-                notify_user (_("Updating the system"), _("Downloading the latest system image…"));
+                notify_user.begin (_("Updating the system"), _("Downloading the latest system image…"));
 
                 try {
                     var proc = new Subprocess (
@@ -540,7 +548,7 @@ namespace Synapse {
 
                     if (proc.get_if_exited () && proc.get_exit_status () == 0) {
                         var staged = output != null && !output.contains ("No update available");
-                        notify_user (
+                        notify_user.begin (
                             _("System update finished"),
                             staged ? _("The new image is staged and will be used after you restart.")
                                    : _("The system is already up to date.")
@@ -549,32 +557,32 @@ namespace Synapse {
                         // pkexec: authorization dismissed or not obtained
                         debug ("bootc upgrade was not authorized");
                     } else {
-                        notify_user (_("System update failed"), _("Run “bootc upgrade” in a terminal for details."));
+                        notify_user.begin (_("System update failed"), _("Run “bootc upgrade” in a terminal for details."));
                     }
                 } catch (GLib.Error err) {
                     warning ("%s", err.message);
-                    notify_user (_("System update failed"), err.message);
+                    notify_user.begin (_("System update failed"), err.message);
                 } finally {
                     running = false;
                 }
             }
+        }
 
-            private void notify_user (string summary, string body) {
-                try {
-                    var notifications = new DBusProxy.for_bus_sync (
-                        BusType.SESSION, DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, null,
-                        "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-                        "org.freedesktop.Notifications"
-                    );
-                    notifications.call_sync (
-                        "Notify",
-                        new Variant ("(susssasa{sv}i)", "Slingshot", 0u, "system-software-update",
-                                     summary, body, new string[0], new VariantBuilder (new VariantType ("a{sv}")), -1),
-                        DBusCallFlags.NONE, -1
-                    );
-                } catch (GLib.Error err) {
-                    warning ("Could not show notification: %s", err.message);
-                }
+        public static async void notify_user (string summary, string body) {
+            try {
+                var notifications = yield new DBusProxy.for_bus (
+                    BusType.SESSION, DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, null,
+                    "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                    "org.freedesktop.Notifications"
+                );
+                yield notifications.call (
+                    "Notify",
+                    new Variant ("(susss^asa{sv}i)", "Slingshot", 0u, "system-software-update",
+                                 summary, body, new string[0], new VariantBuilder (new VariantType ("a{sv}")), -1),
+                    DBusCallFlags.NONE, -1
+                );
+            } catch (GLib.Error err) {
+                warning ("Could not show notification: %s", err.message);
             }
         }
 

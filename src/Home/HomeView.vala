@@ -101,14 +101,11 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
         content.append (stack);
 
         folder = new FolderPanel (arrangement);
-        folder.closed.connect (() => {
-            content.can_focus = true;
-            // Focus was in the folder; without it somewhere, keys reach nothing
-            search_entry.grab_focus ();
-            search_entry.set_position (-1);
-        });
+        /* Methods throughout rather than closures, which would keep the view for good, and with it the whole Home
+         * Screen of a monitor that has been unplugged */
+        folder.closed.connect (on_folder_closed);
         // The search field takes keys typed anywhere, which would take the folder's name too
-        folder.notify["naming"].connect (() => search_entry.set_key_capture_widget (folder.naming ? null : key_widget));
+        folder.notify["naming"].connect (on_folder_naming);
 
         var overlay = new Gtk.Overlay () {
             child = content,
@@ -120,33 +117,15 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
 
         setup_dropping ();
 
-        search_entry.search_changed.connect (() => {
-            if (search_entry.text != "") {
-                folder.close ();
-            }
-
-            update_search_visibility ();
-            search.begin (search_entry.text);
-        });
-        search_entry.activate.connect (() => {
-            if (stack.visible_child_name == "search") {
-                search_view.activate_selection ();
-            }
-        });
-        search_entry.stop_search.connect (() => search_entry.text = "");
+        search_entry.search_changed.connect (on_search_changed);
+        search_entry.activate.connect (on_search_activate);
+        search_entry.stop_search.connect (on_stop_search);
 
         var entry_keys = new Gtk.EventControllerKey ();
-        entry_keys.key_pressed.connect ((keyval, keycode, state) => {
-            if (keyval == Gdk.Key.Down) {
-                search_entry.move_focus (TAB_FORWARD);
-                return Gdk.EVENT_STOP;
-            }
-
-            return Gdk.EVENT_PROPAGATE;
-        });
+        entry_keys.key_pressed.connect (on_entry_key_pressed);
         search_entry.add_controller (entry_keys);
 
-        search_view.start_search.connect ((match, target) => search.begin (search_entry.text, match, target));
+        search_view.start_search.connect (on_start_search);
 
         var keys = new Gtk.EventControllerKey ();
         keys.key_pressed.connect (on_key_pressed);
@@ -155,6 +134,53 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
         setup_background_menu ();
 
         arrangement.changed.connect (on_arrangement_changed);
+    }
+
+    private void on_folder_closed () {
+        content.can_focus = true;
+        // Focus was in the folder; without it somewhere, keys reach nothing
+        search_entry.grab_focus ();
+        search_entry.set_position (-1);
+    }
+
+    private void on_folder_naming () {
+        search_entry.set_key_capture_widget (folder.naming ? null : key_widget);
+    }
+
+    private void on_search_changed () {
+        if (search_entry.text != "") {
+            folder.close ();
+        }
+
+        update_search_visibility ();
+        search.begin (search_entry.text);
+    }
+
+    private void on_search_activate () {
+        if (stack.visible_child_name == "search") {
+            search_view.activate_selection ();
+        }
+    }
+
+    private void on_stop_search () {
+        search_entry.text = "";
+    }
+
+    private bool on_entry_key_pressed (uint keyval, uint keycode, Gdk.ModifierType state) {
+        if (keyval == Gdk.Key.Down) {
+            search_entry.move_focus (TAB_FORWARD);
+            return Gdk.EVENT_STOP;
+        }
+
+        return Gdk.EVENT_PROPAGATE;
+    }
+
+    private void on_start_search (Synapse.SearchMatch match, Synapse.Match? target) {
+        search.begin (search_entry.text, match, target);
+    }
+
+    private void on_app_launched () {
+        Utils.dismiss_launcher (this);
     }
 
     /** Typing anywhere on the Home Screen starts a search. */
@@ -251,15 +277,21 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
         grid.height_request = rows * (icon_size + 64) + 48;
 
         var entries = arrangement.entries ();
-        Gtk.Widget? focus_tile = null;
         var page = grid.current_page;
+        var focus_index = -1;
+        for (int i = 0; focus_id != null && i < entries.size; i++) {
+            if (focus_id in entries[i].ids) {
+                focus_index = i;
+                page = i / (rows * columns);
+            }
+        }
 
+        // That page is built before this returns, so its tile can be focused
+        Gtk.Widget? focus_tile = null;
         grid.populate_tiles (entries.size, (index) => {
-            var entry = entries[(int) index];
-            var tile = make_tile (entry);
-            if (focus_id != null && focus_id in entry.ids) {
+            var tile = make_tile (entries[(int) index]);
+            if ((int) index == focus_index) {
                 focus_tile = tile;
-                page = (int) index / (rows * columns);
             }
 
             return tile;
@@ -283,13 +315,12 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             }
 
             tile = new FolderButton (entry.name, apps, icon_size);
-            tile.clicked.connect (() => open_folder (id));
-            setup_folder_tile (tile, id);
+            setup_folder_tile (this, tile, id);
         } else {
             var button = new Widgets.AppButton (arrangement.get_app (id), icon_size) {
                 dismiss_on_drag = false
             };
-            button.app_launched.connect (() => Utils.dismiss_launcher (this));
+            button.app_launched.connect (on_app_launched);
             tile = button;
         }
 
@@ -301,8 +332,17 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             ((Widgets.AppButton) tile).set_drag_item (new DragItem (id, false));
         }
 
-        // What the tile's own handlers use of it, without keeping it alive: they are the tile's to keep
+        setup_arranging (this, tile, entry);
+        return tile;
+    }
+
+    /* Static, and holding the view and the tile only weakly: the handlers are the tile's to keep, the tile is the
+     * view's, and a closure in a method would hold the view */
+    private static void setup_arranging (HomeView view, Gtk.Button tile, Layout.Entry entry) {
+        unowned var self = view;
         unowned var own = tile;
+        var id = entry.ids[0];
+        var ids = entry.ids;
 
         DragItem.add_target (tile, (item, x, out zone) => {
             // Folders don't go inside folders
@@ -312,12 +352,12 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             }
 
             // Out of a folder and back onto it: only its middle would make sense, and that changes nothing
-            return !(item.from_folder && item.id in entry.ids);
+            return !(item.from_folder && item.id in ids);
         }, (item, zone) => {
             if (zone == INTO) {
-                arrangement.combine (item.id, id);
+                self.arrangement.combine (item.id, id);
             } else {
-                arrangement.move (item.id, id, zone == AFTER, item.from_folder);
+                self.arrangement.move (item.id, id, zone == AFTER, item.from_folder);
             }
         });
 
@@ -333,47 +373,47 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             var forward = own.get_direction () == RTL ? -1 : 1;
             switch (keyval) {
                 case Gdk.Key.Left:
-                    move_by (id, -forward);
+                    self.move_by (id, -forward);
                     return Gdk.EVENT_STOP;
                 case Gdk.Key.Right:
-                    move_by (id, forward);
+                    self.move_by (id, forward);
                     return Gdk.EVENT_STOP;
                 case Gdk.Key.Up:
-                    move_by (id, -columns);
+                    self.move_by (id, -self.columns);
                     return Gdk.EVENT_STOP;
                 case Gdk.Key.Down:
-                    move_by (id, columns);
+                    self.move_by (id, self.columns);
                     return Gdk.EVENT_STOP;
             }
 
             return Gdk.EVENT_PROPAGATE;
         });
         tile.add_controller (keys);
-
-        return tile;
     }
 
-    private void setup_folder_tile (Gtk.Button tile, string id) {
+    private static void setup_folder_tile (HomeView view, Gtk.Button tile, string id) {
+        unowned var self = view;
+        tile.clicked.connect (() => self.open_folder (id));
+
         var actions = new SimpleActionGroup ();
         var open = new SimpleAction ("open", null);
-        open.activate.connect (() => open_folder (id));
+        open.activate.connect (() => self.open_folder (id));
         actions.add_action (open);
         var rename = new SimpleAction ("rename", null);
         rename.activate.connect (() => {
-            open_folder (id);
-            folder.edit_name ();
+            self.open_folder (id);
+            self.folder.edit_name ();
         });
         actions.add_action (rename);
         var remove = new SimpleAction ("remove", null);
-        remove.activate.connect (() => arrangement.dissolve (id));
+        remove.activate.connect (() => self.arrangement.dissolve (id));
         actions.add_action (remove);
         tile.insert_action_group ("tile", actions);
 
         var click = new Gtk.GestureClick () {
             button = Gdk.BUTTON_SECONDARY
         };
-        // A method: a closure here would share the tile with the actions above, and the tile holds those
-        click.pressed.connect (on_folder_menu);
+        click.pressed.connect (self.on_folder_menu);
         tile.add_controller (click);
 
         var source = new Gtk.DragSource () {
@@ -429,32 +469,48 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
     private void setup_dropping () {
         // A drop in the empty space after the last icon goes to the end. Gaps on the other pages ignore it.
         var target = new Gtk.DropTarget (typeof (DragItem), COPY);
-        target.drop.connect ((value, x, y) => {
-            if (grid.current_page != grid.page_count - 1) {
-                return false;
-            }
-
-            var item = (DragItem) value.get_object ();
-            Idle.add (() => {
-                arrangement.move_to_end (item.id, item.from_folder);
-                return Source.REMOVE;
-            });
-            return true;
-        });
+        target.drop.connect (on_drop_in_space);
         grid.add_controller (target);
 
         // Holding a drag at the side turns the page
         var motion = new Gtk.DropControllerMotion ();
-        motion.motion.connect ((x, y) => {
-            var direction = x < PAGE_EDGE ? -1 : (x > get_width () - PAGE_EDGE ? 1 : 0);
-            if (get_direction () == RTL) {
-                direction = -direction;
-            }
-
-            turn_pages (direction);
-        });
-        motion.leave.connect (() => turn_pages (0));
+        motion.motion.connect (on_drag_motion);
+        motion.leave.connect (on_drag_leave);
         add_controller (motion);
+    }
+
+    private bool on_drop_in_space (Value value, double x, double y) {
+        if (grid.current_page != grid.page_count - 1) {
+            return false;
+        }
+
+        move_to_end.begin ((DragItem) value.get_object ());
+        return true;
+    }
+
+    // Later: the grid mustn't be redrawn while GTK is still delivering the drop
+    private async void move_to_end (DragItem item) {
+        Idle.add (move_to_end.callback);
+        yield;
+        arrangement.move_to_end (item.id, item.from_folder);
+    }
+
+    private void on_drag_motion (double x, double y) {
+        var direction = x < PAGE_EDGE ? -1 : (x > get_width () - PAGE_EDGE ? 1 : 0);
+        if (get_direction () == RTL) {
+            direction = -direction;
+        }
+
+        turn_pages (direction);
+    }
+
+    private void on_drag_leave () {
+        turn_pages (0);
+    }
+
+    public override void unroot () {
+        turn_pages (0);
+        base.unroot ();
     }
 
     private void turn_pages (int direction) {
@@ -472,15 +528,17 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
             return;
         }
 
-        turn_timeout = Timeout.add (PAGE_DELAY, () => {
-            if (turning < 0) {
-                grid.previous_page ();
-            } else {
-                grid.next_page ();
-            }
+        turn_timeout = Timeout.add (PAGE_DELAY, turn_again);
+    }
 
-            return Source.CONTINUE;
-        });
+    private bool turn_again () {
+        if (turning < 0) {
+            grid.previous_page ();
+        } else {
+            grid.next_page ();
+        }
+
+        return Source.CONTINUE;
     }
 
     private async void search (string text, Synapse.SearchMatch? search_match = null, Synapse.Match? target = null) {
@@ -512,14 +570,7 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
     private void setup_background_menu () {
         var actions = new SimpleActionGroup ();
         var open_uri = new SimpleAction ("open-uri", VariantType.STRING);
-        open_uri.activate.connect ((parameter) => {
-            var uri = parameter.get_string ();
-            try {
-                AppInfo.launch_default_for_uri (uri, Gdk.Display.get_default ().get_app_launch_context ());
-            } catch (Error e) {
-                warning ("Couldn't open %s: %s", uri, e.message);
-            }
-        });
+        open_uri.activate.connect (on_open_uri);
         actions.add_action (open_uri);
         insert_action_group ("home", actions);
 
@@ -544,11 +595,22 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
         var click = new Gtk.GestureClick () {
             button = Gdk.BUTTON_SECONDARY
         };
-        click.pressed.connect ((n_press, x, y) => {
-            Utils.menu_popup_at_pointer (background_menu, x, y);
-            click.set_state (CLAIMED);
-        });
+        click.pressed.connect (on_background_pressed);
         add_controller (click);
+    }
+
+    private static void on_open_uri (SimpleAction action, Variant? parameter) {
+        var uri = parameter.get_string ();
+        try {
+            AppInfo.launch_default_for_uri (uri, Gdk.Display.get_default ().get_app_launch_context ());
+        } catch (Error e) {
+            warning ("Couldn't open %s: %s", uri, e.message);
+        }
+    }
+
+    private void on_background_pressed (Gtk.GestureClick click, int n_press, double x, double y) {
+        Utils.menu_popup_at_pointer (background_menu, x, y);
+        click.set_state (CLAIMED);
     }
 
     ~HomeView () {

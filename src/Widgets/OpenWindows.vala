@@ -27,6 +27,12 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
 
     private Gtk.Revealer revealer;
     private Gtk.Box box;
+    // What the row was last made from
+    private string shown_state = "";
+
+    private class WindowButton : Gtk.Button {
+        public uint64 uid;
+    }
 
     construct {
         revealer = new Gtk.Revealer () {
@@ -70,6 +76,28 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
             return;
         }
 
+        var installed = Slingshot.Backend.AppIndex.get_default ();
+        yield installed.load ();
+
+        var state = new StringBuilder (active_workspace.to_string ());
+        foreach (var window in windows) {
+            var properties = new VariantDict ();
+            foreach (var key in new string[] { "title", "app-id", "on-all-workspaces", "workspace-index" }) {
+                if (window.properties.contains (key)) {
+                    properties.insert_value (key, window.properties[key]);
+                }
+            }
+
+            state.append_printf ("|%llu %s", window.uid, properties.end ().print (false));
+        }
+
+        if (state.str == shown_state) {
+            revealer.reveal_child = wanted && box.get_first_child () != null;
+            return;
+        }
+
+        shown_state = state.str;
+
         var child = box.get_first_child ();
         while (child != null) {
             var next = child.get_next_sibling ();
@@ -89,7 +117,7 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
 
             string app_name = app_id;
             GLib.Icon icon = new ThemedIcon ("application-x-executable");
-            var info = new DesktopAppInfo (app_id.has_suffix (".desktop") ? app_id : app_id + ".desktop");
+            var info = installed.lookup (app_id.has_suffix (".desktop") ? app_id : app_id + ".desktop");
             if (info != null) {
                 app_name = info.get_display_name ();
                 if (info.get_icon () != null) {
@@ -116,22 +144,23 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
             content.append (new Gtk.Image.from_gicon (icon) { pixel_size = 24 });
             content.append (name_label);
 
-            var button = new Gtk.Button () {
+            var button = new WindowButton () {
                 child = content,
-                tooltip_text = tooltip
+                tooltip_text = tooltip,
+                uid = window.uid
             };
-
-            var uid = window.uid;
-            button.clicked.connect (() => {
-                focus.begin (uid);
-                window_chosen ();
-            });
+            button.clicked.connect (on_window_clicked);
 
             box.append (button);
             shown++;
         }
 
         revealer.reveal_child = wanted && shown > 0;
+    }
+
+    private void on_window_clicked (Gtk.Button button) {
+        focus.begin (((WindowButton) button).uid);
+        window_chosen ();
     }
 
     /** Shows the row again, after a search, if there is anything in it. */

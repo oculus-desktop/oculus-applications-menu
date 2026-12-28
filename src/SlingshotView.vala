@@ -15,13 +15,17 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
         SEARCH_VIEW
     }
 
-    private Backend.SynapseSearch synapse;
+    private Backend.SynapseSearch? synapse = null;
     private Gtk.Revealer view_selector_revealer;
     private Modality modality;
     private Widgets.Grid grid_view;
-    private Widgets.SearchView search_view;
+    // Made when first wanted
+    private Widgets.SearchView? search_view = null;
     private Widgets.OpenWindows open_windows;
-    private Widgets.CategoryView category_view;
+    private Widgets.CategoryView? category_view = null;
+    // The apps changed while nothing was on screen
+    private bool outdated = false;
+    private bool populated = false;
 
     private static GLib.Settings settings { get; private set; default = null; }
 
@@ -30,8 +34,7 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
     }
 
     construct {
-        app_system = new Backend.AppSystem ();
-        synapse = new Backend.SynapseSearch ();
+        app_system = Backend.AppSystem.get_default ();
 
         var grid_view_btn = new Gtk.ToggleButton () {
             action_name = "view.view-mode",
@@ -73,35 +76,22 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
 
         grid_view = new Widgets.Grid ();
 
-        category_view = new Widgets.CategoryView (this);
-
-        search_view = new Widgets.SearchView ();
-
         stack = new Gtk.Stack () {
             transition_duration = Granite.TRANSITION_DURATION_IN_PLACE,
             transition_type = Gtk.StackTransitionType.CROSSFADE
         };
         stack.add_named (grid_view, "normal");
-        stack.add_named (category_view, "category");
-        stack.add_named (search_view, "search");
 
         var container = new Gtk.Box (VERTICAL, 12) {
             margin_top = 12
         };
         open_windows = new Widgets.OpenWindows ();
-        open_windows.window_chosen.connect (() => {
-            var popover = (Gtk.Popover?) get_ancestor (typeof (Gtk.Popover));
-            if (popover != null) {
-                popover.popdown ();
-            }
-        });
+        // Methods throughout rather than closures, which would keep the view for good
+        open_windows.window_chosen.connect (on_window_chosen);
 
         container.append (top_box);
         container.append (open_windows);
         container.append (stack);
-
-        // This function must be after creating the page switcher
-        grid_view.populate (app_system);
 
         child = container;
 
@@ -112,13 +102,7 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
 
         insert_action_group ("view", action_group);
 
-        settings.changed["view-mode"].connect (() => {
-            set_modality ((Modality) settings.get_enum ("view-mode"));
-        });
-
-        search_view.start_search.connect ((match, target) => {
-            search.begin (search_entry.text, match, target);
-        });
+        settings.changed["view-mode"].connect (on_view_mode_changed);
 
         search_entry.set_key_capture_widget (this);
 
@@ -133,21 +117,15 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
         search_entry.add_controller (search_key_controller);
 
         // Showing a menu reverts the effect of the grab_device function.
-        search_entry.search_changed.connect (() => {
-            if (modality != Modality.SEARCH_VIEW) {
-                set_modality (Modality.SEARCH_VIEW);
-            }
-            search.begin (search_entry.text);
-        });
+        search_entry.search_changed.connect (on_search_changed);
 
         search_entry.activate.connect (search_entry_activated);
 
         // Auto-update applications grid
-        app_system.changed.connect (() => {
-            grid_view.populate (app_system);
-
-            category_view.setup_sidebar ();
-        });
+        app_system.changed.connect (on_apps_changed);
+        if (app_system.loaded) {
+            show_apps ();
+        }
 
         /*
          * Migrate old gsettings
@@ -159,6 +137,73 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
             settings.set_boolean ("use-category", false);
             settings.set_string ("view-mode", "category");
         };
+    }
+
+    public override void map () {
+        if (outdated) {
+            show_apps ();
+        }
+
+        base.map ();
+    }
+
+    private void on_apps_changed () {
+        // The first time they are wanted whether or not the menu is up, to be ready when it is
+        if (populated && !get_mapped ()) {
+            outdated = true;
+        } else {
+            show_apps ();
+        }
+    }
+
+    private void show_apps () {
+        outdated = false;
+        populated = true;
+        grid_view.populate (app_system);
+        if (category_view != null) {
+            category_view.setup_sidebar ();
+        }
+    }
+
+    private void on_window_chosen () {
+        var popover = (Gtk.Popover?) get_ancestor (typeof (Gtk.Popover));
+        if (popover != null) {
+            popover.popdown ();
+        }
+    }
+
+    private void on_view_mode_changed () {
+        set_modality ((Modality) settings.get_enum ("view-mode"));
+    }
+
+    private void on_search_changed () {
+        if (modality != Modality.SEARCH_VIEW) {
+            set_modality (Modality.SEARCH_VIEW);
+        }
+
+        search.begin (search_entry.text);
+    }
+
+    private void on_start_search (Synapse.SearchMatch match, Synapse.Match? target) {
+        search.begin (search_entry.text, match, target);
+    }
+
+    private Widgets.SearchView get_search_view () {
+        if (search_view == null) {
+            search_view = new Widgets.SearchView ();
+            search_view.start_search.connect (on_start_search);
+            stack.add_named (search_view, "search");
+        }
+
+        return search_view;
+    }
+
+    private Backend.SynapseSearch get_synapse () {
+        if (synapse == null) {
+            synapse = new Backend.SynapseSearch ();
+        }
+
+        return synapse;
     }
 
     public void update_launcher_entry (string sender_name, GLib.Variant parameters, bool is_retry = false) {
@@ -174,7 +219,7 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
             return;
         }
 
-        search_view.activate_selection ();
+        get_search_view ().activate_selection ();
     }
 
     private bool on_search_view_key_press (uint keyval, uint keycode, Gdk.ModifierType state) {
@@ -281,6 +326,12 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
         stack.transition_type = Gtk.StackTransitionType.CROSSFADE;
 
         open_windows.refresh ();
+
+        // Have the search plugins ready before the first letter, once the menu is up
+        Idle.add_full (Priority.LOW, () => {
+            get_synapse ();
+            return Source.REMOVE;
+        });
     }
 
     private void set_modality (Modality new_modality) {
@@ -296,6 +347,11 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
             case Modality.CATEGORY_VIEW:
                 open_windows.show_if_any ();
                 view_selector_revealer.set_reveal_child (true);
+                if (category_view == null) {
+                    category_view = new Widgets.CategoryView (app_system);
+                    stack.add_named (category_view, "category");
+                }
+
                 stack.set_visible_child_name ("category");
                 break;
 
@@ -303,6 +359,7 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
                 // Typed searches list matching windows among their results instead
                 open_windows.reveal_child = false;
                 view_selector_revealer.set_reveal_child (false);
+                get_search_view ();
                 stack.set_visible_child_name ("search");
                 break;
 
@@ -336,15 +393,15 @@ public class Slingshot.SlingshotView : Granite.Bin, UnityClient {
 
         if (search_match != null) {
             search_match.search_source = target;
-            matches = yield synapse.search (text, search_match);
+            matches = yield get_synapse ().search (text, search_match);
         } else {
-            matches = yield synapse.search (text);
+            matches = yield get_synapse ().search (text);
         }
 
         Idle.add (() => {
             // None when a later search took over
             if (matches != null && text == search_entry.text) {
-                search_view.set_results (matches, text);
+                get_search_view ().set_results (matches, text);
             }
             return false;
         });

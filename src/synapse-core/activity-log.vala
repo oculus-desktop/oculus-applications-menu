@@ -21,11 +21,12 @@ namespace Synapse {
         /* Something was recorded or forgotten */
         public signal void changed ();
 
-        public static ActivityLog? connect_service () {
+        /* Asking may start the service, which takes as long as it takes */
+        public static async ActivityLog? connect_service () {
             try {
-                return Bus.get_proxy_sync<ActivityLog> (BusType.SESSION, "com.oculusdesktop.Activity1",
-                                                        "/com/oculusdesktop/Activity1",
-                                                        DBusProxyFlags.DO_NOT_LOAD_PROPERTIES);
+                return yield Bus.get_proxy<ActivityLog> (BusType.SESSION, "com.oculusdesktop.Activity1",
+                                                         "/com/oculusdesktop/Activity1",
+                                                         DBusProxyFlags.DO_NOT_LOAD_PROPERTIES);
             } catch (Error e) {
                 warning ("No activity log: %s", e.message);
                 return null;

@@ -44,6 +44,9 @@ public class Slingshot.Backend.App : Object {
     public Icon icon { get; private set; default = new ThemedIcon ("application-default-icon"); }
     public double popularity { get; set; }
     public string desktop_path { get; private set; }
+    /** The desktop file's own description, if it has one. */
+    public string? comment { get; private set; default = null; }
+    public DesktopAppInfo? app_info { get; private set; default = null; }
     public string categories { get; private set; }
     public string generic_name { get; private set; default = ""; }
     public bool prefers_default_gpu { get; private set; default = false; }
@@ -61,16 +64,21 @@ public class Slingshot.Backend.App : Object {
     private GLib.SimpleAction uninstall_action;
     private GLib.SimpleAction view_action;
 
-    private bool has_system_item = false;
+    private bool watching_dock = false;
+    private bool watching_appcenter = false;
     private string appstream_comp_id = "";
 
     construct {
         switcheroo_control = new Slingshot.Backend.SwitcherooControl ();
+        // Both ask a service that answers in its own time, so they are asked well before a launch needs them
+        GpuPreference.get_default ();
     }
 
     public App (GLib.DesktopAppInfo info) {
 
         app_type = AppType.APP;
+        app_info = info;
+        comment = info.get_description ();
 
         name = info.get_display_name ();
         description = info.get_description () ?? name;
@@ -115,12 +123,13 @@ public class Slingshot.Backend.App : Object {
 
             var app_match = (Synapse.ApplicationMatch) match;
 
-            var app_info = app_match.app_info;
+            var matched = app_match.app_info;
 
-            this.desktop_id = app_info.get_id ();
+            this.desktop_id = matched.get_id ();
 
-            if (app_info is DesktopAppInfo) {
-                var desktop_app_info = (DesktopAppInfo) app_info;
+            if (matched is DesktopAppInfo) {
+                var desktop_app_info = (DesktopAppInfo) matched;
+                this.app_info = desktop_app_info;
                 this.desktop_path = desktop_app_info.get_filename ();
                 this.prefers_default_gpu = !desktop_app_info.get_boolean ("PrefersNonDefaultGPU");
             }
@@ -144,7 +153,7 @@ public class Slingshot.Backend.App : Object {
                     context.set_timestamp (Gdk.CURRENT_TIME);
                     switcheroo_control.apply_gpu_environment (context, uses_default_gpu (), gpu_app_id ());
 
-                    new DesktopAppInfo (desktop_id).launch (null, context);
+                    app_info.launch (null, context);
 
                     debug (@"Launching application: $name");
                     break;
@@ -214,7 +223,6 @@ public class Slingshot.Backend.App : Object {
 
         var action_group = new SimpleActionGroup ();
 
-        var app_info = new DesktopAppInfo (desktop_id);
         foreach (unowned var action in app_info.list_actions ()) {
             var simple_action = new SimpleAction (APP_ACTION.printf (action), null);
             simple_action.activate.connect (() => {
@@ -260,17 +268,12 @@ public class Slingshot.Backend.App : Object {
         }
 
         if (Environment.find_program_in_path ("com.oculusdesktop.dock") != null) {
-            has_system_item = true;
-
             var dock = Backend.Dock.get_default ();
-            var pinned_variant = new Variant.boolean (false);
-            try {
-                pinned_variant = new Variant.boolean (desktop_id in dock.dbus.list_launchers ());
-            } catch (GLib.Error e) {
-                critical (e.message);
-            }
 
-            pinned_action = new SimpleAction.stateful (PINNED_ACTION, null, pinned_variant);
+            // What was last heard from the dock; its answer to asking again arrives with the menu up
+            pinned_action = new SimpleAction.stateful (
+                PINNED_ACTION, null, new Variant.boolean (dock.is_pinned (desktop_id))
+            );
             pinned_action.change_state.connect (pinned_action_change_state);
 
             action_group.add_action (pinned_action);
@@ -280,8 +283,13 @@ public class Slingshot.Backend.App : Object {
                 ACTION_PREFIX + PINNED_ACTION
             );
 
-            dock.notify["dbus"].connect (() => on_dock_dbus_changed (dock));
-            on_dock_dbus_changed (dock);
+            if (!watching_dock) {
+                watching_dock = true;
+                dock.notify["dbus"].connect (on_dock_changed);
+                dock.pinned_changed.connect (on_pinned_changed);
+            }
+
+            on_dock_changed ();
         }
 
         if (Environment.find_program_in_path ("com.oculusdesktop.software") != null) {
@@ -304,9 +312,15 @@ public class Slingshot.Backend.App : Object {
                 ACTION_PREFIX + VIEW_ACTION
             );
 
-            var appcenter = Backend.AppCenter.get_default ();
-            appcenter.notify["dbus"].connect (() => on_appcenter_dbus_changed.begin (appcenter));
-            on_appcenter_dbus_changed.begin (appcenter);
+            if (!watching_appcenter) {
+                watching_appcenter = true;
+                Backend.AppCenter.get_default ().notify["dbus"].connect (on_appcenter_changed);
+            }
+
+            update_appcenter_actions ();
+            if (appstream_comp_id == "") {
+                on_appcenter_changed ();
+            }
         }
 
         var model = new GLib.Menu ();
@@ -348,7 +362,6 @@ public class Slingshot.Backend.App : Object {
             try {
                 AppInfo.launch_default_for_uri_async.end (res);
             } catch (Error error) {
-                var app_info = new DesktopAppInfo (desktop_id);
                 var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (
                     "Unable to open %s in Software".printf (app_info.get_display_name ()),
                     "",
@@ -364,48 +377,50 @@ public class Slingshot.Backend.App : Object {
         });
     }
 
-    private async void on_appcenter_dbus_changed (Backend.AppCenter appcenter) {
-        if (appcenter.dbus != null) {
-            try {
-                appstream_comp_id = yield appcenter.dbus.get_component_from_desktop_id (desktop_id);
-            } catch (GLib.Error e) {
-                appstream_comp_id = "";
-                warning (e.message);
-            }
-        } else {
-            appstream_comp_id = "";
-        }
-
-        uninstall_action.set_enabled (appstream_comp_id != "");
-        view_action.set_enabled (appstream_comp_id != "");
+    private void on_appcenter_changed () {
+        find_component.begin ();
     }
 
-    private void on_dock_dbus_changed (Backend.Dock dock) {
+    private async void find_component () {
+        unowned var appcenter = Backend.AppCenter.get_default ();
+        var proxy = appcenter.dbus;
+        var found = "";
+        if (proxy != null) {
+            try {
+                found = yield proxy.get_component_from_desktop_id (desktop_id);
+            } catch (GLib.Error e) {
+                warning (e.message);
+            }
+        }
+
+        // Software may have gone, or come back, while it was answering
+        if (proxy == appcenter.dbus) {
+            appstream_comp_id = found;
+            update_appcenter_actions ();
+        }
+    }
+
+    private void update_appcenter_actions () {
+        if (uninstall_action != null) {
+            uninstall_action.set_enabled (appstream_comp_id != "");
+            view_action.set_enabled (appstream_comp_id != "");
+        }
+    }
+
+    private void on_dock_changed () {
+        unowned var dock = Backend.Dock.get_default ();
         pinned_action.set_enabled (dock.dbus != null);
+        on_pinned_changed ();
+        dock.refresh.begin ();
+    }
 
-        if (dock.dbus == null) {
-            return;
-        }
-
-        try {
-            pinned_action.change_state (new Variant.boolean (desktop_id in dock.dbus.list_launchers ()));
-        } catch (GLib.Error e) {
-            critical (e.message);
-        }
+    private void on_pinned_changed () {
+        // Set, not changed: that would tell the dock what it has just told us
+        pinned_action.set_state (new Variant.boolean (Backend.Dock.get_default ().is_pinned (desktop_id)));
     }
 
     private void pinned_action_change_state (Variant? value) {
         pinned_action.set_state (value);
-
-        try {
-            var dock = Backend.Dock.get_default ();
-            if (value.get_boolean ()) {
-                dock.dbus.add_launcher (desktop_id);
-            } else {
-                dock.dbus.remove_launcher (desktop_id);
-            }
-        } catch (GLib.Error e) {
-            critical (e.message);
-        }
+        Backend.Dock.get_default ().set_pinned.begin (desktop_id, value.get_boolean ());
     }
 }

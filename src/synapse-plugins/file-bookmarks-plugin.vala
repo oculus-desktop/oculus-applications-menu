@@ -34,7 +34,8 @@ namespace Synapse {
 
             private GLib.File location;
 
-            public Result (GLib.File file, string? custom_name) {
+            // info is what was asked of the file beforehand: nothing here may wait for a disk or a server
+            public Result (GLib.File file, string? custom_name, GLib.FileInfo? info) {
                 location = file;
 
                 string _name = "";
@@ -42,7 +43,7 @@ namespace Synapse {
 
                 _icon_name = get_icon_user_special_dirs (location.get_path ());
 
-                if (_icon_name == null && !location.is_native () && is_remote_uri_scheme ()) {
+                if (_icon_name == null && !location.is_native () && is_remote_uri_scheme (info)) {
                     _icon_name = "folder-remote";
                 }
 
@@ -66,17 +67,8 @@ namespace Synapse {
 
                 var appinfo = AppInfo.get_default_for_uri_scheme (file.get_uri_scheme ());
                 if (appinfo == null) {
-                    try {
-                        var info = file.query_info (
-                            FileAttribute.STANDARD_CONTENT_TYPE, FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null
-                        );
-
-                        unowned string? content_type = info.get_content_type ();
-                        if (content_type != null) {
-                            appinfo = AppInfo.get_default_for_type (content_type, true);
-                        }
-                    } catch (Error e) {
-                        debug (e.message);
+                    if (info != null && info.has_attribute (FileAttribute.STANDARD_CONTENT_TYPE)) {
+                        appinfo = AppInfo.get_default_for_type (info.get_content_type (), true);
                     }
 
                     if (appinfo == null) {
@@ -101,17 +93,17 @@ namespace Synapse {
                 }
             }
 
-            public bool is_remote_uri_scheme () {
-                return (is_root_network_folder () || is_other_uri_scheme ());
+            private bool is_remote_uri_scheme (GLib.FileInfo? info) {
+                return (is_root_network_folder (info) || is_other_uri_scheme ());
             }
 
-            public bool is_root_network_folder () {
-                return (is_network_uri_scheme () || is_smb_server ());
+            private bool is_root_network_folder (GLib.FileInfo? info) {
+                return (is_network_uri_scheme () || is_smb_server (info));
             }
 
-            public bool is_smb_server () {
+            private bool is_smb_server (GLib.FileInfo? info) {
                 if (is_smb_uri_scheme () || is_network_uri_scheme ()) {
-                    return get_number_of_uri_parts () == 2;
+                    return get_number_of_uri_parts (info) == 2;
                 }
 
                 return false;
@@ -145,21 +137,14 @@ namespace Synapse {
                        location.has_uri_scheme ("davs");
             }
 
-            private uint get_number_of_uri_parts () {
-                unowned string target_uri = null;
-
-                FileInfo? info = null;
-
-                try {
-                    info = location.query_info (GLib.FileAttribute.STANDARD_TARGET_URI, FileQueryInfoFlags.NONE);
-                    target_uri = info.get_attribute_string (GLib.FileAttribute.STANDARD_TARGET_URI);
-                } catch (GLib.Error err) {
-                    warning ("%s", err.message);
+            private uint get_number_of_uri_parts (GLib.FileInfo? info) {
+                unowned string? target_uri = null;
+                if (info != null && info.has_attribute (FileAttribute.STANDARD_TARGET_URI)) {
+                    target_uri = info.get_attribute_string (FileAttribute.STANDARD_TARGET_URI);
                 }
 
                 if (target_uri == null) {
-                    var uri = location.get_uri ();
-                    target_uri = uri;
+                    return location.get_uri ().split ("/", 6).length;
                 }
 
                 return target_uri.split ("/", 6).length;
@@ -292,8 +277,15 @@ namespace Synapse {
             MatchInfo info;
             bool is_hidden = false;
 
+            FileInfo? location_info = null;
             try {
-                var location_info = yield location.query_info_async (GLib.FileAttribute.STANDARD_IS_HIDDEN + "," + GLib.FileAttribute.STANDARD_IS_BACKUP, FileQueryInfoFlags.NONE);
+                location_info = yield location.query_info_async (
+                    string.joinv (",", {
+                        FileAttribute.STANDARD_IS_HIDDEN, FileAttribute.STANDARD_IS_BACKUP,
+                        FileAttribute.STANDARD_CONTENT_TYPE, FileAttribute.STANDARD_TARGET_URI
+                    }),
+                    FileQueryInfoFlags.NONE
+                );
 
                 is_hidden = location_info.get_is_hidden () || location_info.get_is_backup ();
             } catch (GLib.Error err) {
@@ -314,11 +306,11 @@ namespace Synapse {
             foreach (var matcher in matchers) {
 
                 if (matcher.key.match (basename, RegexMatchFlags.PARTIAL, out info)) {
-                    results.add (new Result (location, custom_name), compute_relevancy (uri, matcher.value));
+                    results.add (new Result (location, custom_name, location_info), compute_relevancy (uri, matcher.value));
                     matched = true;
                     break;
                 } else if (matcher.key.match (custom_name_for_match, RegexMatchFlags.PARTIAL, out info)) {
-                    results.add (new Result (location, custom_name), compute_relevancy (uri, matcher.value));
+                    results.add (new Result (location, custom_name, location_info), compute_relevancy (uri, matcher.value));
                     matched = true;
                     break;
                 }

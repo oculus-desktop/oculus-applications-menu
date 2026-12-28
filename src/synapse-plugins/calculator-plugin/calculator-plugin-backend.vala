@@ -57,7 +57,7 @@ namespace Synapse {
             foreach (string expr in expressions) {
                 bool is_base_expr;
                 if (!allowed_expression (expr, out is_base_expr)) {
-                    critical ("Invalid expression %s", expr);
+                    debug ("Invalid expression %s", expr);
                     throw new IOError.FAILED_HANDLED ("Invalid expression");
                 }
                 // Put base expressions first for reliable output by 'bc'

@@ -20,9 +20,13 @@ public class Slingshot.Home.Arrangement : Object {
 
     construct {
         settings.changed["home-layout"].connect (reload);
-        settings.changed["home-sort"].connect (() => changed ());
+        settings.changed["home-sort"].connect (on_sort_changed);
         app_system.changed.connect (reload);
         reload ();
+    }
+
+    private void on_sort_changed () {
+        changed ();
     }
 
     /** Whether the user's own order is shown, and so can be changed. */
@@ -31,9 +35,14 @@ public class Slingshot.Home.Arrangement : Object {
     }
 
     private void reload () {
+        // An arrangement of no apps would forget where the user put them
+        if (!app_system.loaded) {
+            return;
+        }
+
         apps.clear ();
         by_name = {};
-        foreach (unowned var app in app_system.get_apps_by_name ()) {
+        foreach (var app in app_system.get_apps_by_name ()) {
             apps[app.desktop_id] = app;
             by_name += app.desktop_id;
         }

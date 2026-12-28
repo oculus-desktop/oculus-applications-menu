@@ -48,7 +48,7 @@ namespace Synapse {
             return instance ?? new DBusService ();
         }
 
-        private DBusService () { }
+        public DBusService () { }
 
         private static unowned DBusService? instance;
 
@@ -105,7 +105,7 @@ namespace Synapse {
 
             string[] names;
             try {
-                proxy = Bus.get_proxy_sync (BusType.SESSION,
+                proxy = yield Bus.get_proxy (BusType.SESSION,
                 FreeDesktopDBus.UNIQUE_NAME,
                 FreeDesktopDBus.OBJECT_PATH);
 
@@ -127,7 +127,7 @@ namespace Synapse {
             }
 
             try {
-                FreeDesktopDBus sys_proxy = Bus.get_proxy_sync (
+                FreeDesktopDBus sys_proxy = yield Bus.get_proxy (
                 BusType.SYSTEM,
                 FreeDesktopDBus.UNIQUE_NAME,
                 FreeDesktopDBus.OBJECT_PATH);

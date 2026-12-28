@@ -13,11 +13,15 @@ public class Slingshot.Backend.RelevancyService : Object {
     public signal void update_complete ();
 
     construct {
-        log = Synapse.ActivityLog.connect_service ();
+        connect_log.begin ();
+    }
+
+    private async void connect_log () {
+        log = yield Synapse.ActivityLog.connect_service ();
         if (log != null) {
             log.changed.connect (queue_reload);
+            refresh_popularity ();
         }
-        refresh_popularity ();
     }
 
     private void queue_reload () {

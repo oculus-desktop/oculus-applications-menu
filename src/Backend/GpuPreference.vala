@@ -29,7 +29,7 @@ public class Slingshot.Backend.GpuPreference : Object {
     private Settings? settings = null;
     private DBusProxy? upower = null;
 
-    private GpuPreference () {}
+    public GpuPreference () {}
 
     construct {
         var source = SettingsSchemaSource.get_default ();
@@ -38,20 +38,29 @@ public class Slingshot.Backend.GpuPreference : Object {
             settings.changed["app-gpu"].connect (() => changed ());
         }
 
+        connect_upower.begin ();
+    }
+
+    private async void connect_upower () {
         try {
-            upower = new DBusProxy.for_bus_sync (
+            upower = yield new DBusProxy.for_bus (
                 BusType.SYSTEM, DBusProxyFlags.NONE, null,
                 "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower"
             );
+            upower.g_properties_changed.connect (on_upower_changed);
             update_on_battery ();
-            upower.g_properties_changed.connect ((changed_properties) => {
-                if (changed_properties.lookup_value ("OnBattery", null) != null) {
-                    update_on_battery ();
-                    changed ();
-                }
-            });
+            if (on_battery) {
+                changed ();
+            }
         } catch (Error e) {
             debug ("UPower not available, treating the computer as plugged in: %s", e.message);
+        }
+    }
+
+    private void on_upower_changed (Variant changed_properties, string[] invalidated) {
+        if (changed_properties.lookup_value ("OnBattery", null) != null) {
+            update_on_battery ();
+            changed ();
         }
     }
 

@@ -82,18 +82,21 @@ namespace Slingshot.Backend {
             return sink.find_actions_for_match (match, null, Synapse.QueryFlags.ALL);
         }
 
-        public static Gdk.Pixbuf? get_pathicon_for_match (Synapse.Match match, int size) {
-            Gdk.Pixbuf? pixbuf = null;
+        /* The icon of a match that names a file, read without waiting for the disk */
+        public static async Gdk.Pixbuf? load_pathicon_for_match (Synapse.Match match, int size) {
             try {
-                var file = File.new_for_path (match.icon_name);
-                if (file.query_exists ()) {
-                    pixbuf = new Gdk.Pixbuf.from_file_at_scale (match.icon_name, size, size, true);
-                }
+                // All of it first: decoders want the whole picture, and a slow disk hands it over in pieces
+                uint8[] contents;
+                yield File.new_for_path (match.icon_name).load_contents_async (null, out contents, null);
+                var stream = new MemoryInputStream.from_data (contents);
+                return yield new Gdk.Pixbuf.from_stream_at_scale_async (stream, size, size, true);
             } catch (Error e) {
-                warning (e.message);
+                if (!(e is IOError.NOT_FOUND)) {
+                    warning (e.message);
+                }
             }
 
-            return pixbuf;
+            return null;
         }
     }
 }

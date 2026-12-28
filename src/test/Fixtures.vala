@@ -27,6 +27,18 @@ namespace Fixtures {
         return found;
     }
 
+    public int count (string call) {
+        calls_mutex.lock ();
+        var found = 0;
+        foreach (var made in calls_list) {
+            if (made == call) {
+                found++;
+            }
+        }
+        calls_mutex.unlock ();
+        return found;
+    }
+
     public void forget_calls () {
         calls_mutex.lock ();
         calls_list.clear ();
@@ -179,6 +191,15 @@ namespace Fixtures {
         Environment.set_variable ("XDG_CACHE_HOME", root + "/cache", true);
         Environment.set_variable ("PATH", root + "/bin:" + Environment.get_variable ("PATH"), true);
         DirUtils.create_with_parents (root + "/home", 0700);
+        // Where the image loaders say what they read, without the system's apps coming along
+        DirUtils.create_with_parents (root + "/system", 0700);
+        if (FileUtils.symlink ("/usr/share/glycin-loaders", root + "/system/glycin-loaders") != 0) {
+            warning ("No image loaders linked");
+        }
+        // Loaders are picked by the kind of file, which the system's type database tells
+        if (FileUtils.symlink ("/usr/share/mime", root + "/system/mime") != 0) {
+            warning ("No file types linked");
+        }
 
         program ("record", "echo \"$1${FAKE_GPU:+ on $FAKE_GPU}\" >> " + log_path);
         program ("greet", "echo \"greet $*\" >> " + log_path);

@@ -91,6 +91,9 @@ namespace Synapse {
                 return null;
             }
 
+            var installed = Slingshot.Backend.AppIndex.get_default ();
+            yield installed.load ();
+
             GalaWindow[] windows;
             int active_workspace = -1;
             try {
@@ -118,7 +121,7 @@ namespace Synapse {
 
                 string app_name = app_id;
                 string icon_name = "application-x-executable";
-                var info = new DesktopAppInfo (app_id.has_suffix (".desktop") ? app_id : app_id + ".desktop");
+                var info = installed.lookup (app_id.has_suffix (".desktop") ? app_id : app_id + ".desktop");
                 if (info != null) {
                     app_name = info.get_display_name ();
                     if (info.get_icon () != null) {

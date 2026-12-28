@@ -48,7 +48,10 @@ public class Slingshot.Widgets.SearchItem : Gtk.ListBoxRow {
 
         var icon = app.icon;
         unowned var theme = Gtk.IconTheme.get_for_display (Gdk.Display.get_default ());
-        if (icon == null || theme.lookup_by_gicon (icon, ICON_SIZE, ICON_SIZE, get_direction (), 0) == null) {
+        // A picture named by its file waits for the disk, so it is read on the side; GTK is not to read it too
+        var from_file = app.match != null && app.match.icon_name.has_prefix (Path.DIR_SEPARATOR_S);
+        if (from_file || icon == null
+            || theme.lookup_by_gicon (icon, ICON_SIZE, ICON_SIZE, get_direction (), 0) == null) {
             icon = new ThemedIcon ("application-default-icon");
         }
 
@@ -59,11 +62,8 @@ public class Slingshot.Widgets.SearchItem : Gtk.ListBoxRow {
 
         tooltip_markup = app.description;
 
-        if (app.match != null && app.match.icon_name.has_prefix (Path.DIR_SEPARATOR_S)) {
-            var pixbuf = Backend.SynapseSearch.get_pathicon_for_match (app.match, ICON_SIZE);
-            if (pixbuf != null) {
-                image.set_from_pixbuf (pixbuf);
-            }
+        if (from_file) {
+            load_path_icon.begin ();
         }
 
         var box = new Gtk.Box (HORIZONTAL, 12) {
@@ -82,6 +82,13 @@ public class Slingshot.Widgets.SearchItem : Gtk.ListBoxRow {
         var app_match = app.match as Synapse.ApplicationMatch;
         if (app_match != null && app_match.filename != null) {
             app_uri = File.new_for_path (app_match.filename).get_uri ();
+        }
+    }
+
+    private async void load_path_icon () {
+        var pixbuf = yield Backend.SynapseSearch.load_pathicon_for_match (app.match, ICON_SIZE);
+        if (pixbuf != null) {
+            image.set_from_paintable (Gdk.Texture.for_pixbuf (pixbuf));
         }
     }
 

@@ -27,11 +27,16 @@ public interface SwitcherooControlDBus : Object {
 
 public class Slingshot.Backend.SwitcherooControl : Object {
 
-    private static SwitcherooControlDBus dbus { private set; private get; }
+    private static SwitcherooControlDBus? dbus = null;
 
     static construct {
+        connect_service.begin ();
+    }
+
+    // The service is started on demand, which can take a while: until it answers there is one graphics card
+    private static async void connect_service () {
         try {
-            dbus = Bus.get_proxy_sync (BusType.SYSTEM,
+            dbus = yield Bus.get_proxy (BusType.SYSTEM,
                 "net.hadess.SwitcherooControl", "/net/hadess/SwitcherooControl");
         } catch (IOError e) {
             critical (e.message);
@@ -40,7 +45,7 @@ public class Slingshot.Backend.SwitcherooControl : Object {
 
     public bool has_dual_gpu {
         get {
-            return dbus.has_dual_gpu && gpu_choice_allowed ();
+            return dbus != null && dbus.has_dual_gpu && gpu_choice_allowed ();
         }
     }
 
@@ -61,7 +66,7 @@ public class Slingshot.Backend.SwitcherooControl : Object {
     /** app_id: the app being launched, without ".desktop". */
     public void apply_gpu_environment (AppLaunchContext context, bool use_default_gpu, string app_id) {
         if (dbus == null) {
-            warning ("Could not apply discrete GPU environment, switcheroo-control not available");
+            debug ("Could not apply discrete GPU environment, switcheroo-control not available");
             return;
         }
         if (!has_dual_gpu) {
@@ -96,7 +101,7 @@ public class Slingshot.Backend.SwitcherooControl : Object {
 
     public string get_gpu_name (bool default_gpu) {
         if (dbus == null) {
-            warning ("Could not fetch GPU name, switcheroo-control not available");
+            debug ("Could not fetch GPU name, switcheroo-control not available");
             return _("Default");
         }
 

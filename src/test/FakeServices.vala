@@ -131,6 +131,7 @@ namespace Fakes {
         public void update (string component_id) throws Error {}
         public void uninstall (string component_id) throws Error { Fixtures.record ("uninstall " + component_id); }
         public string get_component_from_desktop_id (string desktop_id) throws Error {
+            Fixtures.record ("component " + desktop_id);
             return "org.test." + desktop_id.replace (".desktop", "");
         }
         public string[] search_components (string query) throws Error { return {}; }

@@ -79,6 +79,7 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
 
     private Granite.Placeholder alert_view;
     private Gtk.ListBox list_box;
+    private Gtk.DragSource drag_source;
     Gee.HashMap<ResultType, uint> limitator;
 
     construct {
@@ -94,8 +95,9 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
             activate_on_single_click = true,
             selection_mode = BROWSE
         };
-        list_box.set_sort_func ((row1, row2) => update_sort (row1, row2));
-        list_box.set_header_func ((Gtk.ListBoxUpdateHeaderFunc) update_header);
+        // A method or a static function each time: a closure here would keep the view for good
+        list_box.set_sort_func (update_sort);
+        list_box.set_header_func (update_header);
         list_box.set_placeholder (alert_view);
 
         var scrolled_window = new Gtk.ScrolledWindow () {
@@ -105,110 +107,127 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
 
         child = scrolled_window;
 
-        var drag_source = new Gtk.DragSource () {
+        drag_source = new Gtk.DragSource () {
             actions = COPY
         };
-        drag_source.prepare.connect ((x, y) => {
-            var drag_item = (Slingshot.Widgets.SearchItem) list_box.get_row_at_y ((int) y);
-            if (drag_item == null) {
-                return null;
-            }
-
-            drag_source.set_icon (
-                Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).lookup_by_gicon (
-                    drag_item.image.gicon,
-                    32,
-                    scale_factor,
-                    get_direction (),
-                    PRELOAD
-                ), 0, 0
-            );
-
-            return new Gdk.ContentProvider.union (Utils.drag_content (drag_item.app_uri));
-        });
+        drag_source.prepare.connect (on_drag_prepare);
 
         // Closing the menu takes the row off screen, which would end the drag, so wait until it is over
-        drag_source.drag_end.connect (() => {
-            Utils.dismiss_launcher (this);
-        });
+        drag_source.drag_end.connect (dismiss);
 
         list_box.move_cursor.connect (move_cursor);
 
-        list_box.row_activated.connect ((row) => {
-            Idle.add (() => {
-                var search_item = row as SearchItem;
-                switch (search_item.result_type) {
-                    case ResultType.WINDOW:
-                    case ResultType.APP_ACTIONS:
-                    case ResultType.LINK:
-                    case ResultType.SETTINGS:
-                    case ResultType.BOOKMARK:
-                    case ResultType.GENERIC_URI:
-                    case ResultType.CALCULATION:
-                    case ResultType.TEXT:
-                        search_item.app.match.execute (null);
-                        break;
-                    default:
-                        search_item.app.launch ();
-                        break;
-                }
-
-                Utils.dismiss_launcher (this);
-
-                return false;
-            });
-        });
+        list_box.row_activated.connect (on_row_activated);
 
         var click_controller = new Gtk.GestureClick () {
             button = 0,
             exclusive = true
         };
-        click_controller.pressed.connect ((n_press, x, y) => {
-            var search_item = (SearchItem) list_box.get_selected_row ();
-
-            var sequence = click_controller.get_current_sequence ();
-            var event = click_controller.get_last_event (sequence);
-
-            if (event.triggers_context_menu ()) {
-                var context_menu = search_item.create_context_menu ();
-                if (context_menu != null) {
-                    Utils.menu_popup_at_pointer (context_menu, x, y);
-                }
-
-                click_controller.set_state (CLAIMED);
-                click_controller.reset ();
-            }
-        });
+        click_controller.pressed.connect (on_pressed);
 
         var menu_key_controller = new Gtk.EventControllerKey ();
-        menu_key_controller.key_released.connect ((keyval, keycode, state) => {
-            var search_item = (SearchItem) list_box.get_selected_row ();
-
-            var mods = state & Gtk.accelerator_get_default_mod_mask ();
-            switch (keyval) {
-                case Gdk.Key.F10:
-                    if (mods == Gdk.ModifierType.SHIFT_MASK) {
-                        var context_menu = search_item.create_context_menu ();
-                        if (context_menu != null) {
-                            Utils.menu_popup_on_keypress (context_menu);
-                        }
-                    }
-                    break;
-                case Gdk.Key.Menu:
-                case Gdk.Key.MenuKB:
-                    var context_menu = search_item.create_context_menu ();
-                    if (context_menu != null) {
-                        Utils.menu_popup_on_keypress (context_menu);
-                    }
-                    break;
-                default:
-                    return;
-            }
-        });
+        menu_key_controller.key_released.connect (on_key_released);
 
         list_box.add_controller (click_controller);
         list_box.add_controller (drag_source);
         list_box.add_controller (menu_key_controller);
+    }
+
+    private void dismiss () {
+        Utils.dismiss_launcher (this);
+    }
+
+    private Gdk.ContentProvider? on_drag_prepare (double x, double y) {
+        var drag_item = (Slingshot.Widgets.SearchItem) list_box.get_row_at_y ((int) y);
+        if (drag_item == null) {
+            return null;
+        }
+
+        drag_source.set_icon (
+            Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).lookup_by_gicon (
+                drag_item.image.gicon,
+                32,
+                scale_factor,
+                get_direction (),
+                PRELOAD
+            ), 0, 0
+        );
+
+        return new Gdk.ContentProvider.union (Utils.drag_content (drag_item.app_uri));
+    }
+
+    private void on_row_activated (Gtk.ListBoxRow row) {
+        activate_item.begin ((SearchItem) row);
+    }
+
+    private async void activate_item (SearchItem search_item) {
+        Idle.add (activate_item.callback);
+        yield;
+        switch (search_item.result_type) {
+            case ResultType.WINDOW:
+            case ResultType.APP_ACTIONS:
+            case ResultType.LINK:
+            case ResultType.SETTINGS:
+            case ResultType.BOOKMARK:
+            case ResultType.GENERIC_URI:
+            case ResultType.CALCULATION:
+            case ResultType.TEXT:
+                search_item.app.match.execute (null);
+                break;
+            default:
+                search_item.app.launch ();
+                break;
+        }
+
+        dismiss ();
+    }
+
+    private void on_pressed (Gtk.GestureClick click_controller, int n_press, double x, double y) {
+        var search_item = (SearchItem) list_box.get_selected_row ();
+
+        var sequence = click_controller.get_current_sequence ();
+        var event = click_controller.get_last_event (sequence);
+
+        if (search_item != null && event.triggers_context_menu ()) {
+            var context_menu = open_context_menu (search_item);
+            if (context_menu != null) {
+                Utils.menu_popup_at_pointer (context_menu, x, y);
+            }
+
+            click_controller.set_state (CLAIMED);
+            click_controller.reset ();
+        }
+    }
+
+    private void on_key_released (uint keyval, uint keycode, Gdk.ModifierType state) {
+        var search_item = (SearchItem) list_box.get_selected_row ();
+
+        var mods = state & Gtk.accelerator_get_default_mod_mask ();
+        var wanted = keyval == Gdk.Key.Menu || keyval == Gdk.Key.MenuKB
+            || (keyval == Gdk.Key.F10 && mods == Gdk.ModifierType.SHIFT_MASK);
+        if (search_item != null && wanted) {
+            var context_menu = open_context_menu (search_item);
+            if (context_menu != null) {
+                Utils.menu_popup_on_keypress (context_menu);
+            }
+        }
+    }
+
+    private static Gtk.Popover? open_context_menu (SearchItem item) {
+        var menu = item.create_context_menu ();
+        if (menu != null) {
+            menu.closed.connect (Utils.unparent_once_closed);
+        }
+
+        return menu;
+    }
+
+    private void on_start_search (Synapse.SearchMatch search_match, Synapse.Match? target) {
+        start_search (search_match, target);
+    }
+
+    private void on_launched (Backend.App app) {
+        dismiss ();
     }
 
     private void move_cursor (Gtk.MovementStep step, int count) {
@@ -285,9 +304,9 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
         }
 
         var search_item = new SearchItem (app, search_term, result_type);
-        app.start_search.connect ((search, target) => start_search (search, target));
+        app.start_search.connect (on_start_search);
 
-        app.launched.connect (() => Utils.dismiss_launcher (this));
+        app.launched.connect (on_launched);
 
         list_box.append (search_item);
     }
@@ -304,7 +323,7 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
         }
     }
 
-    private int update_sort (Gtk.ListBoxRow row1, Gtk.ListBoxRow row2) {
+    private static int update_sort (Gtk.ListBoxRow row1, Gtk.ListBoxRow row2) {
         var item1 = row1 as SearchItem;
         var item2 = row2 as SearchItem;
         if (item1.result_type != item2.result_type) {
@@ -321,8 +340,9 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
         return 0;
     }
 
-    [CCode (instance_pos = -1)]
-    private void update_header (SearchItem row, SearchItem? before) {
+    private static void update_header (Gtk.ListBoxRow list_row, Gtk.ListBoxRow? list_before) {
+        var row = (SearchItem) list_row;
+        var before = (SearchItem?) list_before;
         if (before != null && before.result_type == row.result_type) {
             row.set_header (null);
             return;

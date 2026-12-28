@@ -7,7 +7,6 @@ public class Slingshot.AppListRow : Gtk.ListBoxRow {
     public Backend.App app { get; construct; }
     public string app_id { get; construct; }
     public string desktop_path { get; construct; }
-    public GLib.DesktopAppInfo app_info { get; private set; }
 
     public AppListRow (Backend.App app) {
         Object (
@@ -22,25 +21,17 @@ public class Slingshot.AppListRow : Gtk.ListBoxRow {
     }
 
     construct {
-        app_info = new GLib.DesktopAppInfo (app_id);
-
-        var icon = app_info.get_icon ();
-        unowned var theme = Gtk.IconTheme.get_for_display (Gdk.Display.get_default ());
-        if (icon == null || theme.lookup_by_gicon (icon, 32, 32, get_direction (), 0) == null) {
-            icon = new ThemedIcon ("application-default-icon");
-        }
-
         var image = new Gtk.Image () {
-            gicon = icon,
+            gicon = app.icon,
             pixel_size = 32
         };
 
-        var name_label = new Gtk.Label (app_info.get_display_name ()) {
+        var name_label = new Gtk.Label (app.name) {
             ellipsize = END,
             xalign = 0
         };
 
-        tooltip_text = app_info.get_description ();
+        tooltip_text = app.comment;
 
         var box = new Gtk.Box (HORIZONTAL, 12);
         box.append (image);
@@ -51,7 +42,7 @@ public class Slingshot.AppListRow : Gtk.ListBoxRow {
 
     public void launch () {
         try {
-            app_info.launch (null, null);
+            app.app_info.launch (null, null);
         } catch (Error error) {
             critical (error.message);
         }

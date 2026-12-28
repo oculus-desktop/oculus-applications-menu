@@ -45,6 +45,13 @@ public class Slingshot.Widgets.Grid : Gtk.Box {
         }
     }
 
+    // The pages still to be filled: one is built at once, the rest as the main loop has time
+    private TileFactory? factory = null;
+    private uint tile_count = 0;
+    private int page_tiles = 0;
+    private bool[] filled = {};
+    private uint fill_idle = 0;
+
     construct {
         paginator = new Adw.Carousel () {
             hexpand = true,
@@ -66,19 +73,24 @@ public class Slingshot.Widgets.Grid : Gtk.Box {
 
         var focus_controller = new Gtk.EventControllerFocus ();
         focus_controller.enter.connect (refocus);
-        focus_controller.leave.connect (() => {
-            _focused_column = 1;
-            _focused_row = 1;
-        });
+        focus_controller.leave.connect (on_focus_left);
         add_controller (focus_controller);
 
-        paginator.page_changed.connect (() => {
-            if (paginator.get_position () == 0 && _focused_column == 1) {
-                return;
-            }
+        paginator.page_changed.connect (on_page_changed);
+    }
 
-            refocus ();
-        });
+    private void on_focus_left () {
+        _focused_column = 1;
+        _focused_row = 1;
+    }
+
+    private void on_page_changed (uint page) {
+        fill ((int) page);
+        if (paginator.get_position () == 0 && _focused_column == 1) {
+            return;
+        }
+
+        refocus ();
     }
 
     /** Makes the button for one place in the grid. */
@@ -101,48 +113,112 @@ public class Slingshot.Widgets.Grid : Gtk.Box {
 
     public void populate (Backend.AppSystem app_system) {
         var apps = app_system.get_apps_by_name ();
-        populate_tiles (apps.length (), (index) => {
-            var app_button = new Widgets.AppButton (apps.nth_data (index), icon_size);
-            app_button.app_launched.connect (() => Utils.dismiss_launcher (this));
+        var list = new Gee.ArrayList<Backend.App> ();
+        list.add_all (apps);
+        populate_tiles (list.size, (index) => {
+            var app_button = new Widgets.AppButton (list[(int) index], icon_size);
+            app_button.app_launched.connect (dismiss);
             return app_button;
         });
     }
 
-    /** Fills the pages with `count` buttons and shows one of them, the first unless said otherwise. */
-    public void populate_tiles (uint count, TileFactory make, int show_page = 0) {
+    private void dismiss () {
+        Utils.dismiss_launcher (this);
+    }
+
+    /**
+     * Fills the pages with `count` buttons and shows one of them, the first unless said otherwise. That page is
+     * filled before this returns; `make` is let go of once the others are too.
+     */
+    public void populate_tiles (uint count, owned TileFactory make, int show_page = 0) {
+        stop_filling ();
         while (paginator.n_pages > 0) {
             paginator.remove (paginator.get_nth_page (0));
         }
 
-        var page_size = rows * columns;
-        for (uint first = 0; first < count; first += page_size) {
-            var grid = add_new_grid ();
+        page_tiles = rows * columns;
+        tile_count = count;
+        var pages = (int) ((count + page_tiles - 1) / page_tiles);
+        filled = new bool[pages];
+        for (int i = 0; i < pages; i++) {
+            add_new_grid ();
+        }
 
-            for (var row = 0; row < rows; row++) {
-                for (var column = 0; column < columns; column++) {
-                    Gtk.Widget widget_to_attach;
+        if (pages == 0) {
+            return;
+        }
 
-                    var index = first + (row * columns) + column;
-                    if (index < count) {
-                        var button = make (index);
-                        var key_controller = new Gtk.EventControllerKey ();
-                        key_controller.key_pressed.connect (on_key_press);
-                        button.add_controller (key_controller);
-                        widget_to_attach = button;
-                    } else {
-                        // Fake grid in case there are not enough apps to fill the page
-                        widget_to_attach = new Gtk.Grid ();
-                    }
+        factory = (owned) make;
+        var shown = show_page.clamp (0, pages - 1);
+        fill (shown);
+        paginator.scroll_to (paginator.get_nth_page (shown), show_page == 0);
 
-                    grid.attach (widget_to_attach, column, row);
-                }
+        if (factory != null) {
+            fill_idle = Idle.add (fill_next);
+        }
+    }
+
+    private void stop_filling () {
+        if (fill_idle != 0) {
+            Source.remove (fill_idle);
+            fill_idle = 0;
+        }
+
+        factory = null;
+    }
+
+    private bool fill_next () {
+        for (int page = 0; page < filled.length; page++) {
+            if (!filled[page]) {
+                fill (page);
+                break;
             }
         }
 
-        if (paginator.n_pages > 0) {
-            var page = paginator.get_nth_page (show_page.clamp (0, (int) paginator.n_pages - 1));
-            paginator.scroll_to (page, show_page == 0);
+        if (factory == null) {
+            fill_idle = 0;
+            return Source.REMOVE;
         }
+
+        return Source.CONTINUE;
+    }
+
+    private void fill (int page) {
+        if (factory == null || page < 0 || page >= filled.length || filled[page]) {
+            return;
+        }
+
+        filled[page] = true;
+        var grid = (Gtk.Grid) paginator.get_nth_page (page);
+        var first = page * page_tiles;
+        var width = page_tiles / rows;
+        for (var row = 0; row < page_tiles / width; row++) {
+            for (var column = 0; column < width; column++) {
+                Gtk.Widget widget_to_attach;
+
+                var index = first + (row * width) + column;
+                if (index < tile_count) {
+                    var button = factory (index);
+                    var key_controller = new Gtk.EventControllerKey ();
+                    key_controller.key_pressed.connect (on_key_press);
+                    button.add_controller (key_controller);
+                    widget_to_attach = button;
+                } else {
+                    // Fake grid in case there are not enough apps to fill the page
+                    widget_to_attach = new Gtk.Grid ();
+                }
+
+                grid.attach (widget_to_attach, column, row);
+            }
+        }
+
+        foreach (var done in filled) {
+            if (!done) {
+                return;
+            }
+        }
+
+        factory = null;
     }
 
     private Gtk.Grid add_new_grid () {
@@ -166,7 +242,9 @@ public class Slingshot.Widgets.Grid : Gtk.Box {
         if (col < 1 || col > columns || row < 1 || row > rows) {
             return null;
         } else {
-            var grid = (Gtk.Grid) paginator.get_nth_page ((int) paginator.get_position ());
+            var page = (int) paginator.get_position ();
+            fill (page);
+            var grid = (Gtk.Grid) paginator.get_nth_page (page);
             return grid.get_child_at ((int) col - 1, (int) row - 1);
         }
     }
@@ -259,10 +337,12 @@ public class Slingshot.Widgets.Grid : Gtk.Box {
     }
 
     public void set_page (uint pos) {
-        var grid = paginator.get_nth_page (pos);
-        if (grid == null) {
+        if (pos >= paginator.n_pages) {
             return;
         }
+
+        fill ((int) pos);
+        var grid = paginator.get_nth_page (pos);
 
         paginator.scroll_to (grid, true);
     }

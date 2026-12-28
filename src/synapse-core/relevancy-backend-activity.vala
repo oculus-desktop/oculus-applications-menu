@@ -12,10 +12,14 @@ namespace Synapse {
         private uint reload_timeout = 0;
 
         construct {
-            log = ActivityLog.connect_service ();
+            connect_log.begin ();
+        }
+
+        private async void connect_log () {
+            log = yield ActivityLog.connect_service ();
             if (log != null) {
                 log.changed.connect (queue_reload);
-                reload.begin ();
+                yield reload ();
             }
         }
 
@@ -30,6 +34,10 @@ namespace Synapse {
         }
 
         private async void reload () {
+            if (log == null) {
+                return;
+            }
+
             var applications = new Gee.HashMap<string, float?> ();
             yield ActivityLog.load_popularity (log, "application", applications);
             application_popularity = applications;

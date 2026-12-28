@@ -36,12 +36,8 @@ public class Slingshot.Home.FolderPanel : Gtk.Box {
             xalign = 0.5f
         };
         title.add_css_class ("home-folder-title");
-        title.notify["editing"].connect (() => {
-            naming = title.editing;
-            if (!title.editing && folder_id != null) {
-                arrangement.rename (folder_id, title.text);
-            }
-        });
+        // Methods, not closures: these belong to our own children, and would keep us for good
+        title.notify["editing"].connect (on_editing_changed);
 
         grid = new Gtk.Grid () {
             halign = CENTER,
@@ -69,24 +65,35 @@ public class Slingshot.Home.FolderPanel : Gtk.Box {
         var outside = new Gtk.GestureClick () {
             button = 0
         };
-        outside.released.connect ((n_press, x, y) => {
-            Graphene.Rect bounds;
-            if (card.compute_bounds (this, out bounds) && !bounds.contains_point ({ (float) x, (float) y })) {
-                close ();
-            }
-        });
+        outside.released.connect (on_released);
         add_controller (outside);
 
         var leaving = new Gtk.DropControllerMotion ();
-        leaving.leave.connect (() => {
-            var drop = leaving.get_drop ();
-            if (folder_id != null && drop != null && drop.drag != null) {
-                dragged_out = true;
-                opacity = 0;
-                can_target = false;
-            }
-        });
+        leaving.leave.connect (on_drag_left);
         card.add_controller (leaving);
+    }
+
+    private void on_editing_changed () {
+        naming = title.editing;
+        if (!title.editing && folder_id != null) {
+            arrangement.rename (folder_id, title.text);
+        }
+    }
+
+    private void on_released (Gtk.GestureClick click, int n_press, double x, double y) {
+        Graphene.Rect bounds;
+        if (card.compute_bounds (this, out bounds) && !bounds.contains_point ({ (float) x, (float) y })) {
+            close ();
+        }
+    }
+
+    private void on_drag_left (Gtk.DropControllerMotion leaving) {
+        var drop = leaving.get_drop ();
+        if (folder_id != null && drop != null && drop.drag != null) {
+            dragged_out = true;
+            opacity = 0;
+            can_target = false;
+        }
     }
 
     public void open (string id, int icon_size, int max_height) {
@@ -167,40 +174,52 @@ public class Slingshot.Home.FolderPanel : Gtk.Box {
             dismiss_on_drag = false,
             extra_menu = menu
         };
-        button.app_launched.connect (() => Utils.dismiss_launcher (this));
-
-        var actions = new SimpleActionGroup ();
-        var move_out = new SimpleAction ("move-out", null);
-        move_out.activate.connect (() => arrangement.move_out (id));
-        actions.add_action (move_out);
-        var rename = new SimpleAction ("rename", null);
-        rename.activate.connect (edit_name);
-        actions.add_action (rename);
-        button.insert_action_group ("tile", actions);
-
-        button.set_drag_item (new DragItem (id, false, true));
-        button.drag_source.drag_end.connect (() => finish_drag ());
-        button.drag_source.drag_cancel.connect (() => {
-            finish_drag ();
-            return false;
-        });
-
-        // Not the button itself: its drop target keeps this closure
-        unowned var own = button;
-        DragItem.add_target (button, (item, x, out zone) => {
-            zone = DragItem.zone_for (own, x, false);
-            return item.from_folder && item.id != id;
-        }, (item, zone) => arrangement.move_in_folder (item.id, id, zone == AFTER));
+        button.app_launched.connect (on_app_launched);
+        setup_button (this, button, id);
 
         return button;
     }
 
+    // Static, and holding the panel and the button only weakly, as the button keeps these closures
+    private static void setup_button (FolderPanel panel, Widgets.AppButton button, string id) {
+        unowned var self = panel;
+        unowned var own = button;
+
+        var actions = new SimpleActionGroup ();
+        var move_out = new SimpleAction ("move-out", null);
+        move_out.activate.connect (() => self.arrangement.move_out (id));
+        actions.add_action (move_out);
+        var rename = new SimpleAction ("rename", null);
+        rename.activate.connect (() => self.edit_name ());
+        actions.add_action (rename);
+        button.insert_action_group ("tile", actions);
+
+        button.set_drag_item (new DragItem (id, false, true));
+        button.drag_source.drag_end.connect (() => self.finish_drag ());
+        button.drag_source.drag_cancel.connect (() => {
+            self.finish_drag ();
+            return false;
+        });
+
+        DragItem.add_target (button, (item, x, out zone) => {
+            zone = DragItem.zone_for (own, x, false);
+            return item.from_folder && item.id != id;
+        }, (item, zone) => self.arrangement.move_in_folder (item.id, id, zone == AFTER));
+    }
+
+    private void on_app_launched () {
+        Utils.dismiss_launcher (this);
+    }
+
     private void finish_drag () {
         if (dragged_out) {
-            Idle.add (() => {
-                close ();
-                return Source.REMOVE;
-            });
+            close_later.begin ();
         }
+    }
+
+    private async void close_later () {
+        Idle.add (close_later.callback);
+        yield;
+        close ();
     }
 }

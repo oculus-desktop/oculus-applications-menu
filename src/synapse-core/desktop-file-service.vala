@@ -47,6 +47,7 @@ namespace Synapse {
         }
 
         public string desktop_id { get; construct set; }
+        public GLib.DesktopAppInfo app_info { get; private set; }
         public string name { get; construct set; }
         public string generic_name { get; construct set; }
         public string comment { get; set; default = ""; }
@@ -77,6 +78,7 @@ namespace Synapse {
         public DesktopFileInfo.for_desktop_app_info (GLib.DesktopAppInfo app_info) {
             Object (desktop_id: app_info.get_id (), filename: app_info.filename );
 
+            this.app_info = app_info;
             init_from_desktop_app_info (app_info);
         }
 
@@ -196,19 +198,19 @@ namespace Synapse {
             return instance ?? new DesktopFileService ();
         }
 
-        private const int DEFAULT_TIMEOUT_SECONDS = 3;
-
         private DesktopFileService () { }
 
-        private GLib.AppInfoMonitor app_info_monitor;
+        private Slingshot.Backend.AppIndex index;
         private Gee.List<DesktopFileInfo> non_hidden_desktop_files;
         private Gee.Map<string, Gee.List<DesktopFileInfo>> exec_map;
         private Gee.Map<string, DesktopFileInfo> desktop_id_map;
+        private bool stale = false;
 
-        public signal void reload_started ();
+        /** Goes up with each reading of the desktop files. */
+        public uint generation { get; private set; default = 0; }
+
         public signal void reload_done ();
 
-        private uint queued_update_id = 0;
         private Regex exec_regex;
 
         construct {
@@ -226,6 +228,9 @@ namespace Synapse {
                 warning ("Unable to construct exec regex: %s", err.message);
             }
 
+            index = Slingshot.Backend.AppIndex.get_default ();
+            index.changed.connect (on_apps_changed);
+
             initialize.begin ();
         }
 
@@ -242,45 +247,38 @@ namespace Synapse {
                 return;
             }
 
-            load_all_desktop_files ();
-
-            app_info_monitor = GLib.AppInfoMonitor.@get ();
-            app_info_monitor.changed.connect (queue_cache_update);
+            yield load_all_desktop_files ();
 
             init_once.leave (true);
         }
 
-        private void queue_cache_update () {
-            reload_started ();
-
-            if (queued_update_id != 0) {
-                GLib.Source.remove (queued_update_id);
-            }
-
-            queued_update_id = GLib.Timeout.add_seconds (DEFAULT_TIMEOUT_SECONDS, () => {
-                load_all_desktop_files ();
-                reload_done ();
-
-                queued_update_id = 0;
-
-                return GLib.Source.REMOVE;
-            });
+        private void on_apps_changed () {
+            // Nothing here is on screen: read again when a search next wants it
+            stale = true;
         }
 
+        /** Reads the desktop files again if they changed since the last search. */
+        public async void ensure_fresh () {
+            yield initialize ();
+            if (stale) {
+                stale = false;
+                yield load_all_desktop_files ();
+                reload_done ();
+            }
+        }
 
-        private void load_all_desktop_files () {
-            non_hidden_desktop_files.clear ();
-            exec_map.clear ();
-            desktop_id_map.clear ();
+        private async void load_all_desktop_files () {
+            var app_infos = yield index.load ();
 
-            var app_infos = GLib.AppInfo.get_all ();
-            foreach (unowned GLib.AppInfo app in app_infos) {
-                if (app.should_show () && !AiSwitch.hides ((GLib.DesktopAppInfo) app)) {
-                    unowned GLib.DesktopAppInfo app_info = (GLib.DesktopAppInfo)app;
+            var shown = new Gee.ArrayList<DesktopFileInfo> ();
+            var by_exec = new Gee.HashMap<string, Gee.List<DesktopFileInfo>> ();
+            var by_id = new Gee.HashMap<string, DesktopFileInfo> ();
+            foreach (var app_info in app_infos) {
+                if (app_info.should_show () && !AiSwitch.hides (app_info)) {
                     var dfi = new DesktopFileInfo.for_desktop_app_info (app_info);
 
-                    non_hidden_desktop_files.add (dfi);
-                    desktop_id_map.set (dfi.desktop_id, dfi);
+                    shown.add (dfi);
+                    by_id.set (dfi.desktop_id, dfi);
 
                     string exec = dfi.exec;
                     if (exec_regex != null) {
@@ -293,14 +291,19 @@ namespace Synapse {
                     }
 
                     // update exec map
-                    Gee.List<DesktopFileInfo>? exec_list = exec_map[exec];
+                    Gee.List<DesktopFileInfo>? exec_list = by_exec[exec];
                     if (exec_list == null) {
                         exec_list = new Gee.ArrayList<DesktopFileInfo> ();
-                        exec_map[exec] = exec_list;
+                        by_exec[exec] = exec_list;
                     }
                     exec_list.add (dfi);
                 }
             }
+
+            non_hidden_desktop_files = shown;
+            exec_map = by_exec;
+            desktop_id_map = by_id;
+            generation++;
         }
 
         // retuns desktop files available on the system (without hidden ones)

@@ -30,6 +30,7 @@ class Synapse.CalculatorPluginTest : Object {
         Test.add_func ("/calculator/input-base", test_input_base);
         Test.add_func ("/calculator/output-base", test_output_base);
         Test.add_func ("/calculator/scale", test_scale);
+        Test.add_func ("/calculator/words", test_words);
         return Test.run ();
     }
 
@@ -168,6 +169,13 @@ class Synapse.CalculatorPluginTest : Object {
         assert_equal ("scale=49;pi", "3.1415926535897932384626433832795028841971693993748");
         assert_throw ("scale=-3;pi", "1");
         assert_throw ("scale=50;pi", "1"); // We impose a limited scale of 50 digits
+    }
+
+    // Every letter typed into the search gets here, and a word is no fault
+    static void test_words () {
+        Log.set_always_fatal (LogLevelFlags.LEVEL_CRITICAL);
+        assert_throw ("paint", "0");
+        Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR);
     }
 
     static void assert_equal (string input, string result, bool expect_decimal = true) {

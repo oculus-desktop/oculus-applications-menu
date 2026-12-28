@@ -54,10 +54,16 @@ namespace LauncherTest {
         return string.joinv (",", list.to_array ());
     }
 
+    Slingshot.Backend.AppSystem loaded_system () {
+        var system = Slingshot.Backend.AppSystem.get_default ();
+        spin_until (() => system.loaded);
+        return system;
+    }
+
     void test_app_system () {
-        var system = new Slingshot.Backend.AppSystem ();
+        var system = loaded_system ();
         var by_name = new Gee.ArrayList<string> ();
-        foreach (unowned var found in system.get_apps_by_name ()) {
+        foreach (var found in system.get_apps_by_name ()) {
             by_name.add (found.name);
         }
         // Sorted, and without the hidden app and the terminal program
@@ -70,7 +76,7 @@ namespace LauncherTest {
     void test_arrangement () {
         var settings = new Settings ("io.elementary.desktop.wingpanel.applications-menu");
         settings.set_string ("home-sort", "custom");
-        var arrangement = new Slingshot.Home.Arrangement (new Slingshot.Backend.AppSystem (), settings);
+        var arrangement = new Slingshot.Home.Arrangement (loaded_system (), settings);
         assert_true (arrangement.editable);
         assert_cmpint (arrangement.entries ().size, CompareOperator.EQ, 4);
 
@@ -105,7 +111,7 @@ namespace LauncherTest {
     void test_home_view () {
         var settings = new Settings ("io.elementary.desktop.wingpanel.applications-menu");
         settings.set_string ("home-sort", "custom");
-        var arrangement = new Slingshot.Home.Arrangement (new Slingshot.Backend.AppSystem (), settings);
+        var arrangement = new Slingshot.Home.Arrangement (loaded_system (), settings);
         var view = new Slingshot.Home.HomeView (arrangement);
         var window = new Gtk.Window () { child = view, default_width = 1280, default_height = 800 };
         window.present ();

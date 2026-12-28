@@ -68,7 +68,7 @@ public class Slingshot.Home.HomeController : Object {
             load_style ();
 
             if (app_system == null) {
-                app_system = new Backend.AppSystem ();
+                app_system = Backend.AppSystem.get_default ();
                 arrangement = new Arrangement (app_system, settings);
             }
 

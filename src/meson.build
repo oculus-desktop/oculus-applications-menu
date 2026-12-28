@@ -15,6 +15,7 @@ sources = files(
 
     'Backend/AppCenter.vala',
     'Backend/AiSwitch.vala',
+    'Backend/AppIndex.vala',
     'Backend/AppSystem.vala',
     'Backend/App.vala',
     'Backend/Category.vala',

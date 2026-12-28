@@ -36,14 +36,14 @@ public class Slingshot.Widgets.PageChecker : Gtk.Button {
 
         update_opacity ();
 
-        carousel.notify["position"].connect (() => {
-            update_opacity ();
-        });
+        // Methods, not closures: the carousel outlives its dots
+        carousel.notify["position"].connect (update_opacity);
+        clicked.connect (turn_to_page);
+    }
 
-        clicked.connect (() => {
-            unowned var page = carousel.get_nth_page (index);
-            carousel.scroll_to (page, true);
-        });
+    private void turn_to_page () {
+        unowned var page = carousel.get_nth_page (index);
+        carousel.scroll_to (page, true);
     }
 
     private void update_opacity () {

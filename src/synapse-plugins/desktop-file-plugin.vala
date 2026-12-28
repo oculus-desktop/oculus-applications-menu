@@ -38,8 +38,7 @@ namespace Synapse {
             };
             private string action_name;
 
-            public ActionMatch (string desktop_id, string action_name) {
-                var desktop_app_info = new DesktopAppInfo (desktop_id);
+            public ActionMatch (DesktopAppInfo desktop_app_info, string action_name) {
                 string? textdomain = null;
 
                 foreach (var domain_key in SUPPORTED_GETTEXT_DOMAINS_KEYS) {
@@ -107,7 +106,7 @@ namespace Synapse {
                 this.desktop_id = "application://" + info.desktop_id;
                 this.generic_name = info.generic_name;
                 this.gettext_domain = info.gettext_domain;
-                this.app_info = new GLib.DesktopAppInfo (info.desktop_id);
+                this.app_info = info.app_info;
             }
         }
 
@@ -124,38 +123,25 @@ namespace Synapse {
         }
 
         private Gee.List<DesktopFileMatch> desktop_files;
+        // Which reading of the desktop files the matches were made from
+        private uint generation = 0;
 
         construct {
             desktop_files = new Gee.ArrayList<DesktopFileMatch> ();
-
-            var dfs = DesktopFileService.get_default ();
-            dfs.reload_started.connect (() => {
-                loading_in_progress = true;
-            });
-            dfs.reload_done.connect (() => {
-                desktop_files.clear ();
-                load_all_desktop_files.begin ();
-            });
-
-            load_all_desktop_files.begin ();
         }
 
-        public signal void load_complete ();
-        private bool loading_in_progress = false;
-
-        private async void load_all_desktop_files () {
-            loading_in_progress = true;
-            Idle.add_full (Priority.LOW, load_all_desktop_files.callback);
-            yield;
-
+        private async void update_matches () {
             var dfs = DesktopFileService.get_default ();
+            yield dfs.ensure_fresh ();
+            if (generation == dfs.generation) {
+                return;
+            }
 
+            generation = dfs.generation;
+            desktop_files.clear ();
             foreach (DesktopFileInfo dfi in dfs.get_desktop_files ()) {
                 desktop_files.add (new DesktopFileMatch.for_info (dfi));
             }
-
-            loading_in_progress = false;
-            load_complete ();
         }
 
         private int compute_relevancy (DesktopFileMatch dfm, int base_relevancy) {
@@ -179,8 +165,7 @@ namespace Synapse {
                 unowned string generic_name = dfm.generic_name;
                 unowned string gettext_domain = dfm.gettext_domain;
 
-                string id = dfm.desktop_id.replace ("application://", "");
-                var desktop_app_info = new DesktopAppInfo (id);
+                unowned var desktop_app_info = (DesktopAppInfo) dfm.app_info;
 
                 MatchInfo info;
 
@@ -195,11 +180,11 @@ namespace Synapse {
 
                     foreach (var matcher in matchers) {
                         if (matcher.key.match (title, 0, out info)) {
-                            var am = new ActionMatch (id, action);
+                            var am = new ActionMatch (desktop_app_info, action);
                             results.add (am, compute_relevancy (dfm, matcher.value));
                             break;
                         } else if (info.is_partial_match ()) {
-                            var am = new ActionMatch (id, action);
+                            var am = new ActionMatch (desktop_app_info, action);
                             results.add (am, compute_relevancy (dfm, Match.Score.AVERAGE));
                             break;
                         }
@@ -273,20 +258,12 @@ namespace Synapse {
         }
 
         public async ResultSet? search (Query q) throws SearchError {
-            if (loading_in_progress) {
-                // wait
-                ulong signal_id = this.load_complete.connect (() => {
-                    search.callback ();
-                });
-                yield;
-                SignalHandler.disconnect (this, signal_id);
-            } else {
-                // we'll do this so other plugins can send their DBus requests etc.
-                // and they don't have to wait for our blocking (though fast) search
-                // to finish
-                Idle.add_full (Priority.HIGH_IDLE, search.callback);
-                yield;
-            }
+            // we'll do this so other plugins can send their DBus requests etc.
+            // and they don't have to wait for our blocking (though fast) search
+            // to finish
+            Idle.add_full (Priority.HIGH_IDLE, search.callback);
+            yield;
+            yield update_matches ();
 
             q.check_cancellable ();
 

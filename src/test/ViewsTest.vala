@@ -133,6 +133,8 @@ namespace ViewsTest {
         // Enter opens the first result, and Escape clears the search
         Fixtures.forget_calls ();
         view.search_entry.text = "writer";
+        // The results view is made when first wanted
+        Fixtures.spin_until (() => Fixtures.find (view, typeof (Slingshot.Widgets.SearchView)).length > 0);
         var results = first (view, typeof (Slingshot.Widgets.SearchView));
         Fixtures.spin_until (() => view.stack.visible_child_name == "search" && Fixtures.shows (results, "Writer"));
         assert_true (Fixtures.shows (results, "Open Windows"));
@@ -178,6 +180,7 @@ namespace ViewsTest {
         var view = new Slingshot.SlingshotView ();
         var window = new Host (view);
         Slingshot.Unity.get_default ().add_client (view);
+        Fixtures.spin_until (() => Fixtures.find (view, typeof (Slingshot.Widgets.AppButton)).length > 0);
         var chess = button_for (view, "chess.desktop");
         assert_cmpstr (badge (chess), CompareOperator.EQ, "");
 
@@ -285,7 +288,7 @@ namespace ViewsTest {
     void test_home_screen () {
         var settings = new Settings (SCHEMA);
         settings.set_string ("home-sort", "custom");
-        var arrangement = new Slingshot.Home.Arrangement (new Slingshot.Backend.AppSystem (), settings);
+        var arrangement = new Slingshot.Home.Arrangement (PerfTest.loaded_system (), settings);
         var view = new Slingshot.Home.HomeView (arrangement);
         var window = new Gtk.Window () { child = view, default_width = 1280, default_height = 800 };
         window.present ();
@@ -456,7 +459,7 @@ public static int main (string[] args) {
     } catch (IOError e) {
         error ("%s", e.message);
     }
-    Test.init (ref args);
+    GLib.Test.init (ref args);
     // Criticals are not fatal here: the whole launcher runs, with some desktop services absent
     Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR);
     if (!Gtk.init_check ()) {
@@ -468,10 +471,12 @@ public static int main (string[] args) {
     // Pages turn at once rather than gliding
     Gtk.Settings.get_default ().gtk_enable_animations = false;
 
+    // First, while nothing has connected to anything yet
+    PerfTest.register ();
     SystemTest.register ();
     SearchTest.register ();
     ViewsTest.register ();
-    var status = Test.run ();
+    var status = GLib.Test.run ();
     Fixtures.tear_down ();
     return status;
 }

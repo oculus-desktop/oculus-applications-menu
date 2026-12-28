@@ -63,7 +63,8 @@ test('Launcher and Home Screen',
 test('Launcher with its services',
     executable(
         meson.project_name() + 'services-test',
-        'Fixtures.vala', 'FakeServices.vala', 'SystemTest.vala', 'SearchTest.vala', 'ViewsTest.vala',
+        'Fixtures.vala', 'FakeServices.vala', 'Stall.vala', 'PerfTest.vala', 'SystemTest.vala', 'SearchTest.vala',
+        'ViewsTest.vala',
         sources, asresources, config_file,
         dependencies: dependencies,
         c_args: c_args,
@@ -76,5 +77,5 @@ test('Launcher with its services',
         'GSETTINGS_BACKEND=memory',
         'LANGUAGE=C'
     ],
-    timeout: 120
+    timeout: 300
 )

@@ -5,13 +5,19 @@
  */
 
 public class Slingshot.Widgets.CategoryView : Granite.Bin {
-    public SlingshotView view { get; construct; }
+    // How many rows are made at a time, the main loop turning in between
+    private const int ROWS_AT_ONCE = 30;
+
+    public Backend.AppSystem app_system { get; construct; }
 
     private Gtk.ListBox category_switcher;
     private Gtk.ListBox listbox;
+    private Gtk.DragSource drag_source;
+    private int rows_made = 0;
+    private uint rows_idle = 0;
 
-    public CategoryView (SlingshotView view) {
-        Object (view: view);
+    public CategoryView (Backend.AppSystem app_system) {
+        Object (app_system: app_system);
     }
 
     construct {
@@ -53,86 +59,29 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
 
         category_switcher.move_cursor.connect (move_cursor);
 
-        category_switcher.row_selected.connect (() => {
-            listbox.invalidate_filter ();
-        });
+        // Methods, not closures: these are our own children's signals, and would keep us for good
+        category_switcher.row_selected.connect (on_category_selected);
 
         listbox.move_cursor.connect (move_cursor);
 
-        listbox.row_activated.connect ((row) => {
-            Idle.add (() => {
-                ((AppListRow) row).launch ();
-                Utils.dismiss_launcher (this);
-
-                return false;
-            });
-        });
+        listbox.row_activated.connect (on_row_activated);
 
         var click_controller = new Gtk.GestureClick () {
             button = 0,
             exclusive = true
         };
-        click_controller.pressed.connect ((n_press, x, y) => {
-            var sequence = click_controller.get_current_sequence ();
-            var event = click_controller.get_last_event (sequence);
-
-            if (event.triggers_context_menu ()) {
-                var context_menu = ((AppListRow) listbox.get_row_at_y ((int) y)).app.get_context_menu (this);
-                context_menu.halign = START;
-
-                Utils.menu_popup_at_pointer (context_menu, x, y);
-
-                click_controller.set_state (CLAIMED);
-                click_controller.reset ();
-            }
-        });
+        click_controller.pressed.connect (on_pressed);
 
         var listbox_key_controller = new Gtk.EventControllerKey ();
         listbox_key_controller.key_pressed.connect (on_key_press);
-        listbox_key_controller.key_released.connect ((keyval, keycode, state) => {
-            var mods = state & Gtk.accelerator_get_default_mod_mask ();
-            switch (keyval) {
-                case Gdk.Key.F10:
-                    if (mods == Gdk.ModifierType.SHIFT_MASK) {
-                        var selected_row = (AppListRow) listbox.get_selected_row ();
-                        Utils.menu_popup_on_keypress (selected_row.app.get_context_menu (selected_row));
-                    }
-                    break;
-                case Gdk.Key.Menu:
-                case Gdk.Key.MenuKB:
-                    var selected_row = (AppListRow) listbox.get_selected_row ();
-                    Utils.menu_popup_on_keypress (selected_row.app.get_context_menu (selected_row));
-                    break;
-                default:
-                    return;
-            }
-        });
+        listbox_key_controller.key_released.connect (on_key_released);
 
-        var drag_source = new Gtk.DragSource () {
+        drag_source = new Gtk.DragSource () {
             actions = COPY
         };
-        drag_source.prepare.connect ((x, y) => {
-            var drag_item = (AppListRow) listbox.get_row_at_y ((int) y);
-            if (drag_item == null) {
-                return null;
-            }
-
-            drag_source.set_icon (
-                Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).lookup_by_gicon (
-                    drag_item.app_info.get_icon (),
-                    32,
-                    scale_factor,
-                    get_direction (),
-                    PRELOAD
-                ), 0, 0
-            );
-
-            return new Gdk.ContentProvider.union (Utils.drag_content (File.new_for_path (drag_item.desktop_path).get_uri ()));
-        });
+        drag_source.prepare.connect (on_drag_prepare);
         // Closing the menu takes the row off screen, which would end the drag, so wait until it is over
-        drag_source.drag_end.connect (() => {
-            Utils.dismiss_launcher (this);
-        });
+        drag_source.drag_end.connect (on_drag_end);
 
         listbox.add_controller (click_controller);
         listbox.add_controller (drag_source);
@@ -144,6 +93,76 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
         category_switcher.add_controller (category_switcher_key_controller);
 
         setup_sidebar ();
+    }
+
+    private void on_category_selected () {
+        listbox.invalidate_filter ();
+    }
+
+    private void on_row_activated (Gtk.ListBoxRow row) {
+        launch_row.begin ((AppListRow) row);
+    }
+
+    private async void launch_row (AppListRow row) {
+        Idle.add (launch_row.callback);
+        yield;
+        row.launch ();
+        Utils.dismiss_launcher (this);
+    }
+
+    private void on_pressed (Gtk.GestureClick click_controller, int n_press, double x, double y) {
+        var sequence = click_controller.get_current_sequence ();
+        var event = click_controller.get_last_event (sequence);
+        var row = (AppListRow?) listbox.get_row_at_y ((int) y);
+
+        if (row != null && event.triggers_context_menu ()) {
+            var context_menu = open_context_menu (row.app, this);
+            context_menu.halign = START;
+
+            Utils.menu_popup_at_pointer (context_menu, x, y);
+
+            click_controller.set_state (CLAIMED);
+            click_controller.reset ();
+        }
+    }
+
+    private void on_key_released (uint keyval, uint keycode, Gdk.ModifierType state) {
+        var mods = state & Gtk.accelerator_get_default_mod_mask ();
+        var row = (AppListRow?) listbox.get_selected_row ();
+        var wanted = keyval == Gdk.Key.Menu || keyval == Gdk.Key.MenuKB
+            || (keyval == Gdk.Key.F10 && mods == Gdk.ModifierType.SHIFT_MASK);
+        if (row != null && wanted) {
+            Utils.menu_popup_on_keypress (open_context_menu (row.app, row));
+        }
+    }
+
+    private static Gtk.PopoverMenu open_context_menu (Backend.App app, Gtk.Widget parent) {
+        var menu = app.get_context_menu (parent);
+        menu.closed.connect (Utils.unparent_once_closed);
+        return menu;
+    }
+
+    private Gdk.ContentProvider? on_drag_prepare (double x, double y) {
+        var drag_item = (AppListRow) listbox.get_row_at_y ((int) y);
+        if (drag_item == null) {
+            return null;
+        }
+
+        drag_source.set_icon (
+            Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).lookup_by_gicon (
+                drag_item.app.icon,
+                32,
+                scale_factor,
+                get_direction (),
+                PRELOAD
+            ), 0, 0
+        );
+
+        return new Gdk.ContentProvider.union (Utils.drag_content (File.new_for_path (drag_item.desktop_path).get_uri ()));
+    }
+
+    private void on_drag_end () {
+        Utils.dismiss_launcher (this);
     }
 
     private static int category_sort_func (CategoryRow row1, CategoryRow row2) {
@@ -174,13 +193,9 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
         category_switcher.remove_all ();
         listbox.remove_all ();
 
-        foreach (unowned Backend.App app in view.app_system.get_apps_by_name ()) {
-            listbox.append (new AppListRow (app));
-        }
-
         // Fill the sidebar
         unowned Gtk.ListBoxRow? new_selected = null;
-        foreach (string cat_name in view.app_system.apps.keys) {
+        foreach (string cat_name in app_system.apps.keys) {
             if (cat_name == "switchboard") {
                 continue;
             }
@@ -193,13 +208,39 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
         }
 
         category_switcher.select_row (new_selected ?? category_switcher.get_row_at_index (0));
+
+        if (rows_idle != 0) {
+            Source.remove (rows_idle);
+            rows_idle = 0;
+        }
+
+        rows_made = 0;
+        if (make_rows ()) {
+            rows_idle = Idle.add (make_rows);
+        }
+    }
+
+    // Returns whether there are more to make
+    private bool make_rows () {
+        var apps = app_system.get_apps_by_name ();
+        var end = int.min (rows_made + ROWS_AT_ONCE, apps.size);
+        while (rows_made < end) {
+            listbox.append (new AppListRow (apps[rows_made++]));
+        }
+
+        if (rows_made < apps.size) {
+            return Source.CONTINUE;
+        }
+
+        rows_idle = 0;
+        return Source.REMOVE;
     }
 
     [CCode (instance_pos = -1)]
     private bool filter_function (AppListRow row) {
         unowned CategoryRow category_row = (CategoryRow) category_switcher.get_selected_row ();
         if (category_row != null) {
-            foreach (Backend.App app in view.app_system.apps[category_row.cat_name]) {
+            foreach (Backend.App app in app_system.apps[category_row.cat_name]) {
                 if (row.app_id == app.desktop_id) {
                     return true;
                 }
