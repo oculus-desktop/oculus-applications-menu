@@ -141,7 +141,9 @@ public class Slingshot.Widgets.OpenWindows : Gtk.Box {
             };
 
             var content = new Gtk.Box (HORIZONTAL, 6);
-            content.append (new Gtk.Image.from_gicon (icon) { pixel_size = 24 });
+            var image = new Gtk.Image () { pixel_size = 24 };
+                RasterIcon.show (image, icon);
+                content.append (image);
             content.append (name_label);
 
             var button = new WindowButton () {

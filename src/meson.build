@@ -33,6 +33,7 @@ sources = files(
 
     'Widgets/AppButton.vala',
     'Widgets/AppListRow.vala',
+    'Widgets/RasterIcon.vala',
     'Widgets/Switcher.vala',
     'Widgets/SearchItem.vala',
     'Widgets/PageChecker.vala',

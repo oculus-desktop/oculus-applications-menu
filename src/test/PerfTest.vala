@@ -608,6 +608,92 @@ namespace PerfTest {
         Fixtures.spin_until (() => freed);
     }
 
+    /* App icons drawn as vector pictures have gradients in them, and the first gradient a graphics driver meets costs
+     * it seconds of shader building, on the main loop, as the menu opens. They are to reach the screen as pixels. */
+    const string GRADIENT_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'>"
+        + "<linearGradient id='g'><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient>"
+        + "<rect width='64' height='64' fill='url(#g)'/></svg>";
+
+    Slingshot.Backend.App app_with_icon (string name, string icon) {
+        var path = Fixtures.root + "/data/applications/" + name + ".desktop";
+        Fixtures.put (path, "[Desktop Entry]\nType=Application\nName=%s\nExec=true\nIcon=%s\n".printf (name, icon));
+        var app = new Slingshot.Backend.App (new DesktopAppInfo.from_filename (path));
+        FileUtils.remove (path);
+        return app;
+    }
+
+    bool draws_gradients (Gtk.Widget widget) {
+        var snapshot = new Gtk.Snapshot ();
+        new Gtk.WidgetPaintable (widget).snapshot (snapshot, widget.get_width (), widget.get_height ());
+        var node = snapshot.free_to_node ();
+        assert_nonnull (node);
+        unowned uint8[] data = node.serialize ().get_data ();
+        var text = new StringBuilder.sized (data.length);
+        text.append_len ((string) data, data.length);
+        return "gradient" in text.str;
+    }
+
+    bool has_texture (Gtk.Widget widget) {
+        foreach (var found in Fixtures.find (widget, typeof (Gtk.Image))) {
+            var image = (Gtk.Image) found;
+            if (image.paintable is Gdk.Texture) {
+                // Alpha multiplied in already: otherwise the driver has one more shader to build for them
+                var format = ((Gdk.Texture) image.paintable).get_format ();
+                assert_true (format == Gdk.MemoryFormat.R8G8B8A8_PREMULTIPLIED
+                    || format == Gdk.MemoryFormat.R8G8B8);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    void test_icons_as_pixels () {
+        var svg = Fixtures.root + "/gradient.svg";
+        Fixtures.put (svg, GRADIENT_SVG);
+        var app = app_with_icon ("gradient", svg);
+        var apps = new Gee.ArrayList<Slingshot.Backend.App> ();
+        apps.add (app);
+
+        var box = new Gtk.Box (VERTICAL, 0);
+        Gtk.Widget[] shown = {
+            new Slingshot.Widgets.AppButton (app),
+            new Slingshot.AppListRow (app),
+            new Slingshot.Home.FolderButton ("Folder", apps, 96)
+        };
+        foreach (var widget in shown) {
+            box.append (widget);
+        }
+
+        var window = new Gtk.Window () { child = box, default_width = 600, default_height = 600 };
+        window.present ();
+        Fixtures.spin_for (500);
+        foreach (var widget in shown) {
+            assert_true (has_texture (widget));
+            assert_false (draws_gradients (widget));
+        }
+
+        window.destroy ();
+    }
+
+    // Reading and drawing an icon's file is not the main loop's work
+    void test_slow_app_icon () {
+        var fifo = Fixtures.root + "/slow-app.svg";
+        assert_cmpint (Posix.mkfifo (fifo, 0600), CompareOperator.EQ, 0);
+        var writer = new Thread<void> ("slow-disk", () => {
+            Thread.usleep (500 * 1000);
+            var out_stream = FileStream.open (fifo, "w");
+            out_stream.puts (GRADIENT_SVG);
+        });
+        var app = app_with_icon ("slow", fifo);
+        var stall = new Test.Stall ();
+        var button = new Slingshot.Widgets.AppButton (app);
+        assert_cmpint ((int) stall.finish (1000), CompareOperator.LT, (int) Test.Stall.LIMIT_MS);
+        Fixtures.spin_until (() => has_texture (button));
+        writer.join ();
+        FileUtils.remove (fifo);
+    }
+
     // A bookmarked folder is described by what was already asked of it, not asked again on the spot
     void test_bookmark_from_info () {
         var info = new FileInfo ();
@@ -698,6 +784,8 @@ namespace PerfTest {
         add (suite, "arrangement-waits", (f) => test_arrangement_waits ());
         add (suite, "windows-search-reads-no-files", (f) => test_windows_search_reads_no_files ());
         add (suite, "search-menus", (f) => test_search_menus ());
+        add (suite, "icons-as-pixels", (f) => test_icons_as_pixels ());
+        add (suite, "slow-app-icon", (f) => test_slow_app_icon ());
         add (suite, "windows-kept", (f) => test_windows_kept ());
         TestSuite.get_root ().add_suite ((owned) suite);
     }

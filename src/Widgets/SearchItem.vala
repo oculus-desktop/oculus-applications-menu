@@ -56,9 +56,14 @@ public class Slingshot.Widgets.SearchItem : Gtk.ListBoxRow {
         }
 
         image = new Gtk.Image () {
-            gicon = icon,
             pixel_size = ICON_SIZE
         };
+        // A picture named by its own file is read below instead
+        if (from_file) {
+            image.gicon = icon;
+        } else {
+            RasterIcon.show (image, icon);
+        }
 
         tooltip_markup = app.description;
 

@@ -30,7 +30,7 @@ public class Slingshot.Home.FolderButton : Gtk.Button {
                 pixel_size = small
             };
             if (i < apps.size) {
-                image.gicon = apps[i].icon;
+                Widgets.RasterIcon.show (image, apps[i].icon);
             }
 
             icons.attach (image, i % 3, i / 3);

@@ -16,6 +16,7 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
     public GLib.MenuModel? extra_menu { get; set; default = null; }
     public Gtk.DragSource drag_source { get; private set; }
     private Gtk.Label badge;
+    private Gtk.Image image;
 
     public AppButton (Backend.App app, int icon_size = 64) {
         Object (app: app, icon_size: icon_size);
@@ -42,12 +43,14 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
             icon = new ThemedIcon ("application-default-icon");
         }
 
-        var image = new Gtk.Image.from_gicon (icon) {
+        image = new Gtk.Image () {
             margin_top = 9,
             margin_end = 6,
             margin_start = 6,
             pixel_size = icon_size
         };
+
+        RasterIcon.show (image, icon);
 
         badge = new Gtk.Label ("!") {
             halign = END,
@@ -104,7 +107,7 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
 
         update_badge_count ();
 
-        app.bind_property ("icon", image, "gicon");
+        app.notify["icon"].connect (update_icon);
     }
 
     /** Lets the Home Screen's own tiles take this one, as well as the Dock. */
@@ -115,6 +118,10 @@ public class Slingshot.Widgets.AppButton : Gtk.Button {
         }
 
         drag_source.content = new Gdk.ContentProvider.union (content);
+    }
+
+    private void update_icon () {
+        RasterIcon.show (image, app.icon);
     }
 
     private void on_app_launched () {

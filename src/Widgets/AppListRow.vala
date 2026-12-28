@@ -22,9 +22,9 @@ public class Slingshot.AppListRow : Gtk.ListBoxRow {
 
     construct {
         var image = new Gtk.Image () {
-            gicon = app.icon,
             pixel_size = 32
         };
+        Widgets.RasterIcon.show (image, app.icon);
 
         var name_label = new Gtk.Label (app.name) {
             ellipsize = END,

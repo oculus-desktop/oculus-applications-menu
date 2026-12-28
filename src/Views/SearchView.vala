@@ -145,7 +145,7 @@ public class Slingshot.Widgets.SearchView : Granite.Bin {
 
         drag_source.set_icon (
             Gtk.IconTheme.get_for_display (Gdk.Display.get_default ()).lookup_by_gicon (
-                drag_item.image.gicon,
+                RasterIcon.of (drag_item.image),
                 32,
                 scale_factor,
                 get_direction (),
