@@ -21,13 +21,13 @@ BuildRequires:  pkgconfig(gio-2.0)
 BuildRequires:  pkgconfig(gio-unix-2.0)
 BuildRequires:  pkgconfig(glib-2.0)
 BuildRequires:  pkgconfig(gobject-2.0)
-BuildRequires:  pkgconfig(granite-7)
+BuildRequires:  pkgconfig(granite-9)
 BuildRequires:  pkgconfig(gtk4)
 BuildRequires:  pkgconfig(gtk4-layer-shell-0)
 BuildRequires:  pkgconfig(json-glib-1.0)
 BuildRequires:  pkgconfig(libadwaita-1)
-BuildRequires:  pkgconfig(switchboard-3)
-BuildRequires:  pkgconfig(wingpanel-9)
+BuildRequires:  pkgconfig(orbylissettings)
+BuildRequires:  pkgconfig(orbylispanel)
 BuildRequires:  pkgconfig(tinysparql-3.0)
 BuildRequires:  pkgconfig(gtk4-wayland)
 BuildRequires:  pkgconfig(wayland-client)
@@ -70,7 +70,7 @@ meson test -C %{_vpath_builddir} --list | grep -vE '(Calculator|Launcher)' | sed
 %files -f slingshot.lang
 %license COPYING
 %{_libdir}/com.oculusdesktop.wingpanel.applications-menu/
-%{_libdir}/wingpanel-9/
+%{_libdir}/orbylispanel/
 %{_datadir}/glib-2.0/schemas/io.elementary.desktop.wingpanel.applications-menu.gschema.xml
 %{_metainfodir}/com.oculusdesktop.wingpanel.applications-menu.metainfo.xml
 

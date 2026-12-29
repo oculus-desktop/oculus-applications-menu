@@ -85,7 +85,7 @@ public class Slingshot.Home.HomeView : Gtk.Box, Slingshot.LauncherHost, Slingsho
         search_view.add_css_class ("home-results");
         search_view.add_css_class (Granite.CssClass.CARD);
         // The window has no background of its own, so nothing else gives the results a text colour
-        search_view.add_css_class (Granite.STYLE_CLASS_BACKGROUND);
+        search_view.add_css_class ("background");
 
         stack = new Gtk.Stack () {
             vexpand = true,

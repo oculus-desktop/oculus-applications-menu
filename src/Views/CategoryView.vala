@@ -33,7 +33,7 @@ public class Slingshot.Widgets.CategoryView : Granite.Bin {
             child = category_switcher,
             hscrollbar_policy = NEVER
         };
-        scrolled_category.add_css_class (Granite.STYLE_CLASS_SIDEBAR);
+        scrolled_category.add_css_class ("sidebar");
 
         var separator = new Gtk.Separator (VERTICAL);
 

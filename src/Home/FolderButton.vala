@@ -50,7 +50,7 @@ public class Slingshot.Home.FolderButton : Gtk.Button {
             valign = START,
             visible = false
         };
-        badge.add_css_class (Granite.STYLE_CLASS_BADGE);
+        badge.add_css_class ("badge");
 
         var overlay = new Gtk.Overlay () {
             child = tile,

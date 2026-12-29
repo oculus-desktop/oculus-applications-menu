@@ -169,7 +169,7 @@ namespace ViewsTest {
 
     string badge (Slingshot.Widgets.AppButton button) {
         foreach (var label in Fixtures.find (button, typeof (Gtk.Label))) {
-            if (label.has_css_class (Granite.STYLE_CLASS_BADGE)) {
+            if (label.has_css_class ("badge")) {
                 return label.visible ? ((Gtk.Label) label).label : "";
             }
         }

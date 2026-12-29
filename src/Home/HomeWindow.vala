@@ -18,7 +18,7 @@ public class Slingshot.Home.HomeWindow : Gtk.Window {
         decorated = false;
         child = view;
 
-        remove_css_class (Granite.STYLE_CLASS_BACKGROUND);
+        remove_css_class ("background");
         add_css_class ("home-screen");
 
         view.capture_keys (this);

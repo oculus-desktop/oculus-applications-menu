@@ -15,8 +15,8 @@ You'll need the following dependencies:
 * libgranite-7-dev >= 7.6.0
 * libgtk-4-dev
 * libjson-glib-dev
-* libswitchboard-3-dev
-* libwingpanel-9-dev
+* liborbylissettings-dev
+* liborbylispanel-dev
 * meson
 * pkg-config
 * valac
